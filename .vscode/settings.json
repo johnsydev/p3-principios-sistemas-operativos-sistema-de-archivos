@@ -1,0 +1,9 @@
+{
+    "java.project.sourcePaths": [
+        "Programa/FileSystemSimulator/src"
+    ],
+    "java.project.referencedLibraries": [
+        "Programa/FileSystemSimulator/lib/**/*.jar"
+    ],
+    "java.project.outputPath": "Programa/FileSystemSimulator/build/classes"
+}
