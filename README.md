@@ -43,7 +43,7 @@
 
 Para ejecutar el proyecto se requiere:
 
-- **JDK 11 o superior.**
+- **Java 17 o superior.**
 - **Apache NetBeans**, únicamente si se desea ejecutar el proyecto desde el IDE.
 - Sistema operativo compatible con Java.
 
@@ -170,7 +170,7 @@ p3-principios-sistemas-operativos-sistema-de-archivos/
 
 # Tecnologías utilizadas
 
-* **Java (JDK 11+)**
+* **Java (JDK 17+)**
 * **Java Swing**
 * **Apache NetBeans / IDE Java**
 * **Git / GitHub**
