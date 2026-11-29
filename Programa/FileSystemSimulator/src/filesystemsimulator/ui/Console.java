@@ -5,6 +5,7 @@ import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import org.jline.utils.AttributedStringBuilder;
 import org.jline.utils.AttributedStyle;
+import org.jline.utils.InfoCmp;
 import org.jline.reader.EndOfFileException;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
@@ -30,6 +31,22 @@ public class Console {
 
         public AttributedStyle getStyle() {
             return AttributedStyle.BOLD.foreground(code);
+        }
+    }
+
+    public enum KeyEnum {
+        UP("UP"),
+        DOWN("DOWN"),
+        LEFT("LEFT"),
+        RIGHT("RIGHT"),
+        ENTER("ENTER"),
+        ESCAPE("ESCAPE"),
+        UNKNOWN("UNKNOWN");
+
+        private final String key;
+
+        KeyEnum(String key) {
+            this.key = key;
         }
     }
 
@@ -73,6 +90,48 @@ public class Console {
         } catch (EndOfFileException e) { //ctrl+d
             return ""; // ver despues
         }
+    }
+
+    public void clearScreen() {
+        terminal.puts(InfoCmp.Capability.clear_screen);
+        terminal.flush();
+    }
+
+    public void clearLines(int n) {
+        for (int i = 0; i < n; i++) {
+            print("\033[1A");  // subir una linea
+            print("\r\033[2K"); // borrar esa linea completa
+        }
+    }
+
+    public KeyEnum readKey() {
+        Attributes original = terminal.enterRawMode();   // guardar como estaba
+        try {
+            int ch = terminal.reader().read();
+
+            if (ch == 13 || ch == 10) {
+                return KeyEnum.ENTER;
+            }
+            if (ch == 27) {
+                int next1 = terminal.reader().read(150);
+                if (next1 == '[' || next1 == 'O') {
+                    int next2 = terminal.reader().read(150);
+                    switch (next2) {
+                        case 'A': return KeyEnum.UP;
+                        case 'B': return KeyEnum.DOWN;
+                        case 'C': return KeyEnum.RIGHT;
+                        case 'D': return KeyEnum.LEFT;
+                    }
+                    return KeyEnum.UNKNOWN;
+                }
+                return KeyEnum.ESCAPE; 
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            terminal.setAttributes(original);
+        }
+        return KeyEnum.UNKNOWN;
     }
 
     public String getColoredText(String message, TextColor color) {
