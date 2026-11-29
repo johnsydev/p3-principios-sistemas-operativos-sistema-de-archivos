@@ -4,6 +4,8 @@
  */
 package filesystemsimulator;
 
+import filesystemsimulator.shell.Session;
+import filesystemsimulator.shell.Shell;
 import filesystemsimulator.ui.Console;
 
 /**
@@ -17,9 +19,9 @@ public class FileSystemSimulator {
      */
     public static void main(String[] args) throws Exception {
         Console console = new Console();
-        console.println("Bienvenido a File System Simulator!");
-        String nombre = console.readLine("Ingrese su nombre: ");
-        console.println("Hola, " + nombre + "!");
+        Session session = new Session(console);
+        Shell shell = new Shell(session);
+        shell.run();
     }
     
 }
