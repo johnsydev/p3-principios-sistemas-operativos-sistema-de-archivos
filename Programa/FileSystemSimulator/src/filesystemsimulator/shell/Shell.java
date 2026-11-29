@@ -1,12 +1,19 @@
 package filesystemsimulator.shell;
 
+import filesystemsimulator.commands.*;
+import java.util.Arrays;
+import java.util.HashMap;
+
 public class Shell {
     private Session session;
-    private boolean running;
+    private HashMap<String, Command> commands = new HashMap<>();
 
     public Shell(Session session) {
         this.session = session;
-        this.running = true;
+        session.setRunning(true);
+
+        commands.put("exit", new ExitCommand());
+        commands.put("help", new HelpCommand(commands));
     }
 
     public void run() {
@@ -17,13 +24,39 @@ public class Shell {
         if (!currentDirectory.isEmpty()) {
             prompt = userName + "@" + currentFS + ":" + currentDirectory + "> ";
         }
-        while (running) {
+        while (session.isRunning()) {
             String input = session.console.readCommand(prompt);
-            if (input.equalsIgnoreCase("exit")) {
-                running = false;
-            } else {
+
+            String[] parts = splitLine(input);
+            if (parts.length == 0) {
+                continue; 
+            }
+
+            String name = parts[0];
+            String[] args = getArgs(parts);
+
+            Command command = commands.get(name);
+            if (command == null) {
                 session.console.printError("Comando no reconocido: " + input);
+            } else {
+                command.execute(session, args);
             }
         }
+    }
+
+    // parser
+
+    // "rm -R  docs" -> ["rm", "-R", "docs"]
+    private String[] splitLine(String line) {
+        line = line.trim();
+        if (line.isEmpty()) {
+            return new String[0];
+        }
+        return line.split("\\s+");
+    }
+
+    // ["rm", "-R", "docs"] -> ["-R", "docs"]
+    private String[] getArgs(String[] parts) {
+        return Arrays.copyOfRange(parts, 1, parts.length);
     }
 }
