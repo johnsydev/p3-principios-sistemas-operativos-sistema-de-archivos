@@ -12,6 +12,7 @@ public class Shell {
         this.session = session;
         session.setRunning(true);
 
+        commands.put("format", new FormatCommand());
         commands.put("exit", new ExitCommand());
         commands.put("help", new HelpCommand(commands));
     }
@@ -24,6 +25,9 @@ public class Shell {
         if (!currentDirectory.isEmpty()) {
             prompt = userName + "@" + currentFS + ":" + currentDirectory + "> ";
         }
+
+        commands.get("format").execute(session, new String[0]);
+        
         while (session.isRunning()) {
             String input = session.console.readCommand(prompt);
 
