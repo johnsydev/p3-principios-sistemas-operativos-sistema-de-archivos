@@ -38,7 +38,7 @@ public class Disk {
 
         // si los datos son mas cortos, se rellena con ceros hasta el tamaño del bloque
         byte[] fullBlock = Arrays.copyOf(data, blockSize);
-        String hex = HexFormat.of().withUpperCase().formatHex(fullBlock);
+        String hex = byteToHex(fullBlock);
 
         diskFile.seek((long) blockNumber * lineLength);
         diskFile.writeBytes(hex + "\n");
@@ -48,7 +48,24 @@ public class Disk {
         writeBlock(blockNumber, normalData.getBytes());
     }
 
+    public byte[] readBlock(int blockNumber) throws Exception {
+        checkBlockNumber(blockNumber);
 
+        diskFile.seek((long) blockNumber * lineLength);
+        String hex = diskFile.readLine();
+        return byteFromHex(hex);
+    }
+
+
+    // Utils
+
+    private String byteToHex(byte[] data) {
+        return HexFormat.of().withUpperCase().formatHex(data);
+    }
+
+    private byte[] byteFromHex(String hex) {
+        return HexFormat.of().parseHex(hex);
+    }
 
     // Validaciones
     private void checkBlockNumber(int blockNumber) {
