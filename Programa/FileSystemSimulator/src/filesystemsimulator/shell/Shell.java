@@ -21,7 +21,7 @@ public class Shell {
     private String getPrompt() {
         String userName = "user";
         String currentDirectory = "";
-        String currentFS = "myDisk";
+        String currentFS = session.diskName != null ? session.diskName : "no-disk";
 
         String prompt = userName + "@" + currentFS + "> ";
         if (!currentDirectory.isEmpty()) {
