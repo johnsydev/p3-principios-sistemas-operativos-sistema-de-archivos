@@ -94,6 +94,7 @@ public class Console {
 
     public void clearScreen() {
         terminal.puts(InfoCmp.Capability.clear_screen);
+        terminal.writer().print("\033[3J"); // borrar el historial no visible
         terminal.flush();
     }
 

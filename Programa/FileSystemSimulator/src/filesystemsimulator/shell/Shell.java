@@ -12,24 +12,29 @@ public class Shell {
         this.session = session;
         session.setRunning(true);
 
+        commands.put("clear", new ClearCommand());
         commands.put("format", new FormatCommand());
         commands.put("exit", new ExitCommand());
         commands.put("help", new HelpCommand(commands));
     }
 
-    public void run() {
+    private String getPrompt() {
         String userName = "user";
         String currentDirectory = "";
         String currentFS = "myDisk";
+
         String prompt = userName + "@" + currentFS + "> ";
         if (!currentDirectory.isEmpty()) {
             prompt = userName + "@" + currentFS + ":" + currentDirectory + "> ";
         }
+        return prompt;
+    }
 
+    public void run() {
         commands.get("format").execute(session, new String[0]);
         
         while (session.isRunning()) {
-            String input = session.console.readCommand(prompt);
+            String input = session.console.readCommand(getPrompt());
 
             String[] parts = splitLine(input);
             if (parts.length == 0) {

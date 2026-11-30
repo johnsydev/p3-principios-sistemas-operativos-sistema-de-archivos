@@ -19,9 +19,10 @@ public class HelpCommand implements Command {
     @Override
     public void execute(Session session, String[] args) {
         session.console.println("Comandos disponibles:");
-        for (String commandName : commands.keySet()) {
+        // imprime ordenados
+        commands.keySet().stream().sorted().forEach(commandName -> {
             Command command = commands.get(commandName);
             session.console.println(commandName + ": " + command.getHelp());
-        }
+        });
     }
 }
