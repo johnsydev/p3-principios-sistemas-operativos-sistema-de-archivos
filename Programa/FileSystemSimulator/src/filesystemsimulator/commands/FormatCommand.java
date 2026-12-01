@@ -1,6 +1,7 @@
 package filesystemsimulator.commands;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.Formatter;
 import filesystemsimulator.shell.Session;
 import filesystemsimulator.ui.ArrowMenu;
 import filesystemsimulator.ui.Console.TextColor;
@@ -157,10 +158,8 @@ public class FormatCommand implements Command {
         }
 
         // creación del disco PENDIENTE
-        Disk disk = new Disk();
-
         try {
-            disk.createDisk(diskName + ".fs", blockSize, totalBlocks);
+            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy);
             session.setDisk(disk);
             session.setDiskName(diskName);
         } catch (Exception e) {
