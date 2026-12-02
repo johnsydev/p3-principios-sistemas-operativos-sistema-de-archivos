@@ -3,6 +3,7 @@ package filesystemsimulator.fs;
 import filesystemsimulator.disk.Disk;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
+import filesystemsimulator.fs.structs.Superblock;
 
 public class Formatter {
     public static final byte PARTITION_TYPE_DEFAULT = (byte) 0x53; // S de "Simulator"
@@ -10,6 +11,18 @@ public class Formatter {
                 + "Tabla de particiones invalida\0"
                 + "Error al cargar el sistema de archivos\0"
                 + "No se encontro el sistema de archivos\0";
+
+    // Límites del sistema de archivos que se pasan al superbloque
+    public static final short MAX_USERS = 16;
+    public static final short MAX_GROUPS = 16;
+    public static final short MAX_OPEN_FILES = 16;
+    public static final int BLOCKS_PER_INODE = 4;
+
+    // tamaño en bytes de cada registro
+    private static final int USER_SIZE = 128;
+    private static final int GROUP_SIZE = 32;
+    private static final int OPEN_FILE_SIZE = 32;
+    private static final int INODE_SIZE = 64;
 
     public static Disk format(String diskName, int diskSizeKB, int blockSize, int strategy) throws Exception {
         int totalBlocks = diskSizeKB * 1024 / blockSize;
@@ -24,6 +37,32 @@ public class Formatter {
 
         disk.writeBlock(0, mbr.toBytes());
 
+        Superblock sb = createSuperblock(diskName, blockSize, totalBlocks, strategy);
+        disk.writeBlock(1, sb.toBytes());
+
         return disk;
+    }
+
+    private static Superblock createSuperblock(String diskName, int blockSize, int totalBlocks, int strategy) {
+        int totalInodes = totalBlocks / BLOCKS_PER_INODE;
+
+        // 0 = MBR, 1 = superbloque, desde el 2 van las secciones una tras otra
+        int bitMapStartBlock = 2;
+        int usersStartBlock = bitMapStartBlock + blocksNeededFor(totalBlocks / 8, blockSize); // 1 bit por bloque
+        int groupsStartBlock = usersStartBlock + blocksNeededFor(MAX_USERS * USER_SIZE, blockSize);
+        int openFilesStartBlock = groupsStartBlock + blocksNeededFor(MAX_GROUPS * GROUP_SIZE, blockSize);
+        int inodesStartBlock = openFilesStartBlock + blocksNeededFor(MAX_OPEN_FILES * OPEN_FILE_SIZE, blockSize);
+        int dataStartBlock = inodesStartBlock + blocksNeededFor(totalInodes * INODE_SIZE, blockSize);
+
+        Superblock sb = new Superblock(diskName, blockSize, totalBlocks, (byte) strategy,
+                                       MAX_USERS, MAX_GROUPS, MAX_OPEN_FILES);
+        sb.setSectionStartBlocks(totalInodes, bitMapStartBlock, usersStartBlock, groupsStartBlock,
+                                 openFilesStartBlock, inodesStartBlock, dataStartBlock);
+        return sb;
+    }
+
+    // cuantos bloques hacen falta para guardar "bytes"
+    private static int blocksNeededFor(int bytes, int blockSize) {
+        return (bytes + blockSize - 1) / blockSize;
     }
 }
