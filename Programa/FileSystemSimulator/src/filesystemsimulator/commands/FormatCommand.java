@@ -16,6 +16,10 @@ public class FormatCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args) {
+        if (session.disk != null) {
+            session.console.printError("Ya hay un disco abierto. Para crear otro, salga con exit y ejecute el programa sin disco");
+            return;
+        }
         TextColor questionColor = TextColor.CYAN;
         ArrowMenu arrowMenu = new ArrowMenu(session.console);
 
@@ -152,11 +156,10 @@ public class FormatCommand implements Command {
         String[] confirmOptions = {"Formatear", "Cancelar"};
         int confirmSelect = arrowMenu.displayMenu("¿Desea continuar?", confirmOptions);
         if (confirmSelect != 0) { // cancelar o ESC
-            session.console.printError("Formateado cancelado.");
-            session.exit();
+            if (session.disk == null) session.exit(); 
+            else session.console.printError("Formateado cancelado.");
             return;
         }
-
         // creación del disco PENDIENTE
         try {
             Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy);
