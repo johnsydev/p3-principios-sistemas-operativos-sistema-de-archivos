@@ -6,7 +6,12 @@ public class HexDump {
         StringBuilder sb = new StringBuilder();
 
         // titulo y encabezado
-        sb.append("Bloque ").append(numBloque).append(" (").append(bytes.length).append(" bytes)\n");
+        if (numBloque == 1) {
+            sb.append("Superbloque\n");
+        } else {
+            sb.append("Bloque ").append(numBloque).append(" (").append(bytes.length).append(" bytes)\n");
+        }
+        
         sb.append("Offset  ");
         for (int i = 0; i < 16; i++) {
             sb.append(String.format("%02X ", i));

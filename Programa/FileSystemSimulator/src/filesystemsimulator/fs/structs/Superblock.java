@@ -119,4 +119,80 @@ public class Superblock {
     public static boolean isValid(byte[] bytes) {
         return ByteUtils.bytesToText(bytes, 0, 4).equals(MAGIC);
     }
+
+    public String getFsName() {
+        return fsName;
+    }
+
+    public int getBlockSize() {
+        return blockSize;
+    }
+
+    public int getTotalBlocks() {
+        return totalBlocks;
+    }
+
+    public int getFreeBlocks() {
+        return freeBlocks;
+    }
+
+    public byte getStrategy() {
+        return strategy;
+    }
+
+    public int getTotalInodes() {
+        return totalInodes;
+    }
+
+    public int getFreeInodes() {
+        return freeInodes;
+    }
+
+    public int getBitMapStartBlock() {
+        return bitMapStartBlock;
+    }
+
+    public int getUsersStartBlock() {
+        return usersStartBlock;
+    }
+
+    public int getGroupsStartBlock() {
+        return groupsStartBlock;
+    }
+
+    public int getOpenFilesStartBlock() {
+        return openFilesStartBlock;
+    }
+
+    public int getInodesStartBlock() {
+        return inodesStartBlock;
+    }
+
+    public int getDataStartBlock() {
+        return dataStartBlock;
+    }
+
+    public long getCreatedAt() {
+        return createdAt;
+    }
+
+    public short getMaxUsers() {
+        return maxUsers;
+    }
+
+    public short getMaxGroups() {
+        return maxGroups;
+    }
+
+    public short getMaxOpenFiles() {
+        return maxOpenFiles;
+    }
+
+    public static String getMagic() {
+        return MAGIC;
+    }
+
+    public static int getRootInode() {
+        return ROOT_INODE;
+    }
 }

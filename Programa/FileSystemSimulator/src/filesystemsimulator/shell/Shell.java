@@ -17,6 +17,7 @@ public class Shell {
         commands.put("exit", new ExitCommand());
         commands.put("help", new HelpCommand(commands));
         commands.put("viewblock", new ViewBlockCommand());
+        commands.put("viewsb", new ViewSbCommand());
     }
 
     private String getPrompt() {
