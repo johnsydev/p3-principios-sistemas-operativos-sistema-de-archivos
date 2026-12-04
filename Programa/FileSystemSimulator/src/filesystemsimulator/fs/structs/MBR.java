@@ -1,17 +1,18 @@
 package filesystemsimulator.fs.structs;
 
+import filesystemsimulator.utils.ByteUtils;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-
-import filesystemsimulator.utils.ByteUtils;
 
 public class MBR {
     public static final int SIZE = 512;
     public static final int COUNT_PARTITIONS = 4;
+    public static final int PARTITION_TYPE_DEFAULT = 0x53; 
 
     public static final int MSG_INVALID_TABLE = 1;
     public static final int MSG_LOAD_ERROR = 2;   
-    public static final int MSG_NOT_FOUND = 3;    
+    public static final int MSG_NOT_FOUND = 3;  
+      
 
     private String bootText;
 

@@ -1,5 +1,7 @@
 package filesystemsimulator.disk;
 
+import filesystemsimulator.fs.FsException;
+import java.io.File;
 import java.io.RandomAccessFile;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -26,8 +28,33 @@ public class Disk {
     }
 
     public void openDisk(String filePath) throws Exception {
+        // "rw" crea el archivo si no existe, por eso se revisa antes
+        if (!new File(filePath).exists()) {
+            throw new FsException("No existe el disco: " + filePath);
+        }
+
         diskFile = new RandomAccessFile(filePath, "rw");
-        // seguir despues
+
+        // la primera linea (bloque 0) dice cuanto mide cada bloque
+        diskFile.seek(0);
+        String firstLine = diskFile.readLine();
+
+        // si no hay linea o tiene cantidad impar, no puede ser hex de bytes
+        if (firstLine == null || firstLine.isEmpty() || firstLine.length() % 2 != 0) {
+            diskFile.close();
+            throw new FsException("El archivo no es un disco valido");
+        }
+
+        this.blockSize = firstLine.length() / 2;   // 2 caracteres por byte
+        this.lineLength = firstLine.length() + 1;  // + el \n
+
+        // todas las lineas miden lo mismo, asi que el archivo tiene que dividirse exacto
+        if (diskFile.length() % lineLength != 0) {
+            diskFile.close();
+            throw new FsException("El archivo no es un disco valido");
+        }
+
+        this.totalBlocks = (int) (diskFile.length() / lineLength);
     }
 
     public void writeBlock(int blockNumber, byte[] data) throws Exception {

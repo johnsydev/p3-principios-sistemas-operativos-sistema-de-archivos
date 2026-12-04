@@ -16,7 +16,7 @@ public class FormatCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args) {
-        if (session.disk != null) {
+        if (session.fs != null) {
             session.console.printError("Ya hay un disco abierto. Para crear otro, salga con exit y ejecute el programa sin disco");
             return;
         }
@@ -156,14 +156,14 @@ public class FormatCommand implements Command {
         String[] confirmOptions = {"Formatear", "Cancelar"};
         int confirmSelect = arrowMenu.displayMenu("¿Desea continuar?", confirmOptions);
         if (confirmSelect != 0) { // cancelar o ESC
-            if (session.disk == null) session.exit(); 
+            if (session.fs == null) session.exit(); 
             else session.console.printError("Formateado cancelado.");
             return;
         }
         // creación del disco PENDIENTE
         try {
             Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy);
-            session.setDisk(disk);
+            session.fs.setDisk(disk);
             session.setDiskName(diskName);
         } catch (Exception e) {
             session.console.printError("Error al crear el disco: " + e.getMessage());

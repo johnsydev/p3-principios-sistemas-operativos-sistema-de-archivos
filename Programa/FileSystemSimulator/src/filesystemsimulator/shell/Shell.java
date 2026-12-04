@@ -1,6 +1,7 @@
 package filesystemsimulator.shell;
 
 import filesystemsimulator.commands.*;
+import filesystemsimulator.fs.FsException;
 import java.util.Arrays;
 import java.util.HashMap;
 
@@ -21,7 +22,7 @@ public class Shell {
     }
 
     private String getPrompt() {
-        String userName = "user";
+        String userName = "root";
         String currentDirectory = "";
         String currentFS = session.diskName != null ? session.diskName : "no-disk";
 
@@ -33,8 +34,16 @@ public class Shell {
     }
 
     public void run() {
-        commands.get("format").execute(session, new String[0]);
+        if (session.fs == null) {
+            session.console.println("No hay disco abierto. Se creará uno nuevo.");
+            try {
+                commands.get("format").execute(session, new String[0]);
+            } catch (Exception e) {
+                throw new FsException("Error al formatear el disco: " + e.getMessage());
+            }
+        }
         
+
         while (session.isRunning()) {
             String input = session.console.readCommand(getPrompt());
 
@@ -50,7 +59,11 @@ public class Shell {
             if (command == null) {
                 session.console.printError("Comando no reconocido: " + input);
             } else {
-                command.execute(session, args);
+                try {
+                    command.execute(session, args);
+                } catch (Exception e) {
+                    throw new FsException("Error al ejecutar el comando: " + e.getMessage());
+                }
             }
         }
     }

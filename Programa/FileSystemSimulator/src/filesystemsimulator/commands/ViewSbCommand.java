@@ -14,7 +14,7 @@ public class ViewSbCommand implements Command {
 
     @Override
     public void execute(Session session, String[] args)  {
-        Disk disk = session.disk;
+        Disk disk = session.fs.getDisk();
         Superblock superblock;
         try {
             superblock = Superblock.fromBytes(disk.readBlock(1));

@@ -1,11 +1,13 @@
 package filesystemsimulator.shell;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.FileSystem;
 import filesystemsimulator.ui.Console;
 
 public class Session {
     public Console console;
-    public Disk disk;
+    
+    public FileSystem fs;
     public String diskName;
     private boolean running;
 
@@ -25,8 +27,18 @@ public class Session {
         this.running = false;
     }
 
-    public void setDisk(Disk disk) {
-        this.disk = disk;
+   
+
+    public void setFileSystem(FileSystem fs) {
+        this.fs = fs;
+    }
+
+    public Disk getDisk() {
+        return fs != null ? fs.getDisk() : null;
+    }
+
+    public FileSystem getFileSystem() {
+        return fs;
     }
 
     public void setDiskName(String diskName) {

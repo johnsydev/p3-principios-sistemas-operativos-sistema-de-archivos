@@ -30,7 +30,7 @@ public class ViewBlockCommand implements Command {
         
         byte[] bytes;
         try {
-            bytes = session.disk.readBlock(blockNumber);
+            bytes = session.fs.getDisk().readBlock(blockNumber);
         } catch (Exception e) {
             session.console.printError("Error al leer el bloque: " + e.getMessage());
             return;
