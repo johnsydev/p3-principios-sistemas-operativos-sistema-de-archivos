@@ -1,9 +1,13 @@
 package filesystemsimulator.fs;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.structs.Group;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
 import filesystemsimulator.fs.structs.Superblock;
+import filesystemsimulator.fs.structs.User;
+import filesystemsimulator.security.GroupTable;
+import filesystemsimulator.security.UserTable;
 
 public class Formatter {
     public static final byte PARTITION_TYPE_DEFAULT = (byte) 0x53; // S de "Simulator"
@@ -24,7 +28,7 @@ public class Formatter {
     private static final int OPEN_FILE_SIZE = 32;
     private static final int INODE_SIZE = 64;
 
-    public static Disk format(String diskName, int diskSizeKB, int blockSize, int strategy) throws Exception {
+    public static Disk format(String diskName, int diskSizeKB, int blockSize, int strategy, String rootPassword) throws Exception {
         int totalBlocks = diskSizeKB * 1024 / blockSize;
 
         Disk disk = new Disk();
@@ -40,7 +44,20 @@ public class Formatter {
         Superblock sb = createSuperblock(diskName, blockSize, totalBlocks, strategy);
         disk.writeBlock(1, sb.toBytes());
 
+        createRoot(disk, sb, rootPassword);
+
         return disk;
+    }
+
+    // grupo root (gid 0) y usuario root (uid 0, gid 0), en el slot 0 de cada tabla
+    private static void createRoot(Disk disk, Superblock sb, String rootPassword) throws Exception {
+        GroupTable groups = new GroupTable(disk, sb);
+        groups.add(new Group((short) 0, Group.ACTIVE, "root"));
+
+        // el inodo del HOME queda en 0, por ahora
+        UserTable users = new UserTable(disk, sb);
+        users.add(new User((short) 0, (short) 0, User.ACTIVE,
+                "root", "Administrador", rootPassword, 0));
     }
 
     private static Superblock createSuperblock(String diskName, int blockSize, int totalBlocks, int strategy) {

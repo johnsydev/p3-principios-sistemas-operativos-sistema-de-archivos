@@ -5,9 +5,12 @@ import filesystemsimulator.fs.Formatter;
 import filesystemsimulator.shell.Session;
 import filesystemsimulator.ui.ArrowMenu;
 import filesystemsimulator.ui.Console.TextColor;
+import filesystemsimulator.fs.FileSystem;
 import java.io.File;
 
 public class FormatCommand implements Command {
+
+    private static final int MIN_PASSWORD_LENGTH = 6;
 
     @Override
     public String getHelp() {
@@ -61,7 +64,6 @@ public class FormatCommand implements Command {
             }
             break;
         }
-
 
         // tamaño del disco 
         int diskSizeKB = 1024; // tamaño en KB
@@ -160,9 +162,38 @@ public class FormatCommand implements Command {
             else session.console.printError("Formateado cancelado.");
             return;
         }
+
+        // contraseña de root: se pide dos veces y se repite hasta que coincidan
+        String rootPassword;
+        while (true) {
+            rootPassword = session.console.readPassword("Ingrese la contraseña de root (minimo " + MIN_PASSWORD_LENGTH + " caracteres): ");
+            if (rootPassword == null) { // Ctrl+C / Ctrl+D
+                session.console.printError("Formateado cancelado.");
+                session.exit();
+                return;
+            }
+            if (rootPassword.length() < MIN_PASSWORD_LENGTH) {
+                session.console.printError("La contraseña debe tener al menos " + MIN_PASSWORD_LENGTH + " caracteres.");
+                continue;
+            }
+
+            String confirmPassword = session.console.readPassword("Confirme la contraseña de root: ");
+            if (confirmPassword == null) {
+                session.console.printError("Formateado cancelado.");
+                session.exit();
+                return;
+            }
+            if (!rootPassword.equals(confirmPassword)) {
+                session.console.printError("Las contraseñas no coinciden. Intente de nuevo.");
+                continue;
+            }
+            break;
+        }
+
         // creación del disco PENDIENTE
         try {
-            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy);
+            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy, rootPassword);
+            session.fs = new FileSystem();
             session.fs.setDisk(disk);
             session.setDiskName(diskName);
         } catch (Exception e) {
