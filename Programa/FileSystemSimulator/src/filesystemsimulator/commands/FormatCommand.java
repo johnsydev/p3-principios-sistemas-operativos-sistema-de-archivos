@@ -107,7 +107,7 @@ public class FormatCommand implements Command {
                         return;
                     }
                     String customSizeStr = customInput.trim();
-                    
+
                     try {
                         diskSizeKB = Integer.parseInt(customSizeStr);
                     } catch (NumberFormatException e) {
@@ -210,6 +210,7 @@ public class FormatCommand implements Command {
             disk.close();
             session.fs = FileSystem.mount(diskName + ".fs");
             session.setDiskName(diskName);
+            session.user = session.fs.getUserTable().findByUid((short) 0);
         } catch (Exception e) {
             session.console.printError("Error al crear el disco: " + e.getMessage());
             session.exit();

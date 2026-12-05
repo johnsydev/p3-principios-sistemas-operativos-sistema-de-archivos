@@ -2,12 +2,15 @@ package filesystemsimulator.shell;
 
 import filesystemsimulator.disk.Disk;
 import filesystemsimulator.fs.FileSystem;
+import filesystemsimulator.fs.structs.User;
 import filesystemsimulator.ui.Console;
 
 public class Session {
     public Console console;
     
     public FileSystem fs;
+    public User user;
+
     public String diskName;
     private boolean running;
 

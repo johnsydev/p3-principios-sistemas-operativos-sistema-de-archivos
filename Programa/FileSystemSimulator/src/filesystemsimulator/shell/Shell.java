@@ -2,6 +2,9 @@ package filesystemsimulator.shell;
 
 import filesystemsimulator.commands.*;
 import filesystemsimulator.fs.FsException;
+import filesystemsimulator.fs.structs.User;
+import filesystemsimulator.security.Authenticator;
+import filesystemsimulator.ui.Console.TextColor;
 import java.util.Arrays;
 import java.util.HashMap;
 
@@ -19,6 +22,7 @@ public class Shell {
         commands.put("help", new HelpCommand(commands));
         commands.put("viewblock", new ViewBlockCommand());
         commands.put("viewsb", new ViewSbCommand());
+        commands.put("whoami", new WhoamiCommand());
     }
 
     private String getPrompt() {
@@ -33,6 +37,64 @@ public class Shell {
         return prompt;
     }
 
+    private String validateLoginInput(String input) {
+        if (input == null) {
+            session.console.printError("Inicio de sesión cancelado.");
+            session.exit();
+            return null;
+        }
+        return input;
+    }
+
+    private void login() {
+        if (session.fs == null) {
+            return;
+        }
+
+        for (int i = 0; i < 3; i++) {
+            if (!session.isRunning()) {
+                return;
+            }
+            session.console.println("Ingrese sus credenciales para continuar.");
+            Authenticator auth = new Authenticator(session.fs.getUserTable());
+            String username = validateLoginInput(session.console.readLine(session.console.getColoredText("[login] user: ", TextColor.CYAN)));
+            if (username == null) {
+                return;
+            }
+            String password = validateLoginInput(session.console.readPassword(session.console.getColoredText("[login] password: ", TextColor.CYAN)));
+            if (password == null) {
+                return;
+            }
+
+            try {
+                User authenticatedUser = auth.authenticate(username, password);
+                if (authenticatedUser == null) {
+                    int remainingAttempts = 2 - i;
+                    String attemptMessage = "[" + remainingAttempts + " intentos restantes]\n";
+                    if (remainingAttempts == 1) {
+                        attemptMessage = "[1 intento restante]\n";
+                    }
+                    if (remainingAttempts > 0) {
+                        session.console.printError("Autenticación fallida. Intente nuevamente. " + attemptMessage);
+                    } else {
+                        session.console.printError("Autenticación fallida. Límite de intentos alcanzado. Saliendo del programa.");
+                    }
+                    continue;
+                }
+                session.user = authenticatedUser;
+                session.console.println("¡Autenticación exitosa!\n");
+                return; // autenticación exitosa
+            } catch (Exception e) {
+                session.console.printError("Error durante la autenticación: " + e.getMessage());
+                session.exit();
+                return;
+            }
+        }
+
+        // intentos agotados
+        session.exit();
+    }
+
     public void run() {
         if (session.fs == null) {
             //session.console.println("No hay disco abierto. Se creará uno nuevo.");
@@ -41,6 +103,9 @@ public class Shell {
             } catch (Exception e) {
                 throw new FsException("Error al formatear el disco: " + e.getMessage());
             }
+        }
+        else {
+            login();
         }
         
 
