@@ -4,10 +4,14 @@ import filesystemsimulator.disk.Disk;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
 import filesystemsimulator.fs.structs.Superblock;
+import filesystemsimulator.security.GroupTable;
+import filesystemsimulator.security.UserTable;
 
 public class FileSystem {
     private Disk disk;
     private Superblock superblock;
+    private UserTable userTable;
+    private GroupTable groupTable;
     
     public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
@@ -32,6 +36,8 @@ public class FileSystem {
         FileSystem fileSystem = new FileSystem();
         fileSystem.superblock = Superblock.fromBytes(bytes);
         fileSystem.disk = disk;
+        fileSystem.userTable = new UserTable(disk, fileSystem.superblock);
+        fileSystem.groupTable = new GroupTable(disk, fileSystem.superblock);
         return fileSystem;
     }
 
@@ -49,5 +55,13 @@ public class FileSystem {
 
     public void setSuperblock(Superblock superblock) {
         this.superblock = superblock;
+    }
+
+    public UserTable getUserTable() {
+        return userTable;
+    }
+
+    public GroupTable getGroupTable() {
+        return groupTable;
     }
 }
