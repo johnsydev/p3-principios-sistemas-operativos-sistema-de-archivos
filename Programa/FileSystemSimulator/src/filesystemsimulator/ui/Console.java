@@ -86,15 +86,21 @@ public class Console {
         try {
             return lineReader.readLine(prompt);
         } catch (UserInterruptException e) { //ctrl+c
-            return "";
+            return null;
         } catch (EndOfFileException e) { //ctrl+d
-            return ""; // ver despues
+            return null; // ver despues
         }
     }
 
     public String readPassword(String prompt) {
         String coloredPrompt = getColoredText(prompt, TextColor.BLUE);
-        return lineReader.readLine(coloredPrompt, '*');
+        try {
+            return lineReader.readLine(coloredPrompt, '*');
+        } catch (UserInterruptException e) { // ctrl+c
+            return null;
+        } catch (EndOfFileException e) {     // ctrl+d
+            return null;
+        }
     }
 
     public void clearScreen() {

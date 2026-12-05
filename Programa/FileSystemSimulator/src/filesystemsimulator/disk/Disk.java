@@ -83,6 +83,9 @@ public class Disk {
         return byteFromHex(hex);
     }
 
+    public void close() throws Exception {
+        diskFile.close();
+    }
 
     // Utils
 

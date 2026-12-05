@@ -1,11 +1,11 @@
 package filesystemsimulator.commands;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.FileSystem;
 import filesystemsimulator.fs.Formatter;
 import filesystemsimulator.shell.Session;
 import filesystemsimulator.ui.ArrowMenu;
 import filesystemsimulator.ui.Console.TextColor;
-import filesystemsimulator.fs.FileSystem;
 import java.io.File;
 
 public class FormatCommand implements Command {
@@ -29,7 +29,14 @@ public class FormatCommand implements Command {
         // nombre del disco 
         String diskName = "";
         while (true) {
-            diskName = session.console.readLine(session.console.getColoredText("Ingrese el nombre del disco (default: myDisk): ", questionColor)).trim();
+            String input = session.console.readLine(session.console.getColoredText("Ingrese el nombre del disco (default: myDisk): ", questionColor));
+            if (input == null) { // ctrl+c
+                session.console.printError("Formateado cancelado.");
+                if (session.fs == null) session.exit();
+                return;
+            }
+            diskName = input.trim();
+
             if (diskName.isEmpty()) {
                 diskName = "myDisk";
             }
@@ -93,7 +100,14 @@ public class FormatCommand implements Command {
             case 5:
                 // pedir hasta que meta un numero valido
                 while (true) {
-                    String customSizeStr = session.console.readLine(session.console.getColoredText("Ingrese el tamaño del disco en KB (minimo: 256, maximo: 20480): ", questionColor)).trim();
+                    String customInput = session.console.readLine(session.console.getColoredText("Ingrese el tamaño del disco en KB (minimo: 256, maximo: 20480): ", questionColor));
+                    if (customInput == null) { // ctrl+c
+                        session.console.printError("Formateado cancelado.");
+                        if (session.fs == null) session.exit();
+                        return;
+                    }
+                    String customSizeStr = customInput.trim();
+                    
                     try {
                         diskSizeKB = Integer.parseInt(customSizeStr);
                     } catch (NumberFormatException e) {
@@ -193,8 +207,8 @@ public class FormatCommand implements Command {
         // creación del disco PENDIENTE
         try {
             Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy, rootPassword);
-            session.fs = new FileSystem();
-            session.fs.setDisk(disk);
+            disk.close();
+            session.fs = FileSystem.mount(diskName + ".fs");
             session.setDiskName(diskName);
         } catch (Exception e) {
             session.console.printError("Error al crear el disco: " + e.getMessage());

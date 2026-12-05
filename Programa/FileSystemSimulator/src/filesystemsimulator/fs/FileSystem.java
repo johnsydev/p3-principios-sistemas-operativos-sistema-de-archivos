@@ -24,14 +24,14 @@ public class FileSystem {
         MBR mbr = MBR.fromBytes(bytes);
         Partition partition = mbr.getPartition(0);
         if (partition == null || !partition.isActive()) {
-            mbr.getBootMessage(MBR.MSG_INVALID_TABLE);
+            throw new FsException(mbr.getBootMessage(MBR.MSG_INVALID_TABLE));
         }
         if (partition.getType() != MBR.PARTITION_TYPE_DEFAULT) {
-            mbr.getBootMessage(MBR.MSG_NOT_FOUND);
+            throw new FsException(mbr.getBootMessage(MBR.MSG_NOT_FOUND));
         }
         bytes = disk.readBlock(partition.getStartBlock());
         if (!Superblock.isValid(bytes)) {
-            mbr.getBootMessage(MBR.MSG_LOAD_ERROR);
+            throw new FsException(mbr.getBootMessage(MBR.MSG_LOAD_ERROR));
         }
         FileSystem fileSystem = new FileSystem();
         fileSystem.superblock = Superblock.fromBytes(bytes);

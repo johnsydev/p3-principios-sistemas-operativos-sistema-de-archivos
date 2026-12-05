@@ -35,7 +35,7 @@ public class Shell {
 
     public void run() {
         if (session.fs == null) {
-            session.console.println("No hay disco abierto. Se creará uno nuevo.");
+            //session.console.println("No hay disco abierto. Se creará uno nuevo.");
             try {
                 commands.get("format").execute(session, new String[0]);
             } catch (Exception e) {
@@ -46,6 +46,9 @@ public class Shell {
 
         while (session.isRunning()) {
             String input = session.console.readCommand(getPrompt());
+            if (input == null) { // vacío o ctrl+c
+                continue;
+            }
 
             String[] parts = splitLine(input);
             if (parts.length == 0) {
@@ -62,7 +65,7 @@ public class Shell {
                 try {
                     command.execute(session, args);
                 } catch (Exception e) {
-                    throw new FsException("Error al ejecutar el comando: " + e.getMessage());
+                    session.console.printError(e.getMessage());
                 }
             }
         }
