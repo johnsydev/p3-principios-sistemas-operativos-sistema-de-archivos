@@ -46,6 +46,12 @@ public class Formatter {
 
         createRoot(disk, sb, rootPassword);
 
+        Bitmap bitmap = new Bitmap(disk, sb);
+        for (int n = 0; n < sb.getDataStartBlock(); n++) {
+            bitmap.set(n); // MBR, superbloque, bitmap, tablas e inodos
+        }
+        bitmap.save();
+
         return disk;
     }
 

@@ -56,8 +56,8 @@ public class Superblock {
         this.inodesStartBlock = inodesStartBlock;
         this.dataStartBlock = dataStartBlock;
 
-        // todo lo que esta antes de los datos esta ocupado
-        this.freeBlocks = totalBlocks - dataStartBlock;
+        // lo maneja el bitmap
+        this.freeBlocks = totalBlocks;
         // el inodo 0 no se usa
         this.freeInodes = totalInodes - 1;
     }
@@ -118,6 +118,17 @@ public class Superblock {
     // revisar que el bloque 1 tenga la marca del fs
     public static boolean isValid(byte[] bytes) {
         return ByteUtils.bytesToText(bytes, 0, 4).equals(MAGIC);
+    }
+
+    public void useBlocks(int count) {
+        if (count > freeBlocks) {
+            throw new IllegalStateException("No hay suficientes bloques libres");
+        }
+        freeBlocks -= count;
+    }
+
+    public void clearBlocks(int count) {
+        freeBlocks += count;
     }
 
     public String getFsName() {

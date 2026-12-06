@@ -12,6 +12,7 @@ public class FileSystem {
     private Superblock superblock;
     private UserTable userTable;
     private GroupTable groupTable;
+    private Bitmap bitmap;
     
     public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
@@ -38,6 +39,7 @@ public class FileSystem {
         fileSystem.disk = disk;
         fileSystem.userTable = new UserTable(disk, fileSystem.superblock);
         fileSystem.groupTable = new GroupTable(disk, fileSystem.superblock);
+        fileSystem.bitmap = new Bitmap(disk, fileSystem.superblock);
         return fileSystem;
     }
 
@@ -63,5 +65,9 @@ public class FileSystem {
 
     public GroupTable getGroupTable() {
         return groupTable;
+    }
+
+    public Bitmap getBitmap() {
+        return bitmap;
     }
 }
