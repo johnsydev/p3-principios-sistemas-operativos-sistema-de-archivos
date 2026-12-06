@@ -29,6 +29,7 @@ public class Shell {
         commands.put("cd", new CdCommand());
         commands.put("ls", new LsCommand());
         commands.put("touch", new TouchCommand());
+        commands.put("note", new NoteCommand());
     }
 
     private String getPrompt() {

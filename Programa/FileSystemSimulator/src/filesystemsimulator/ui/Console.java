@@ -41,6 +41,9 @@ public class Console {
         RIGHT("RIGHT"),
         ENTER("ENTER"),
         ESCAPE("ESCAPE"),
+        BACKSPACE("BACKSPACE"),
+        CTRL_X("CTRL_X"),
+        CHAR("CHAR"),
         UNKNOWN("UNKNOWN");
 
         private final String key;
@@ -53,13 +56,15 @@ public class Console {
     public Terminal terminal;
     private LineReader lineReader;
 
+    private char lastChar; // la ultima letra que lee readKey cuando devuelve CHAR
+
     public Console() throws Exception {
         this.terminal = TerminalBuilder.builder().system(true).build();
         this.lineReader = LineReaderBuilder.builder().terminal(terminal).build();
     }
 
-    private void enterRawMode() {
-        terminal.enterRawMode();
+    public Attributes enterRawMode() {
+        return terminal.enterRawMode();
     }
 
     public void print(String message) {
@@ -124,6 +129,12 @@ public class Console {
             if (ch == 13 || ch == 10) {
                 return KeyEnum.ENTER;
             }
+            if (ch == 8 || ch == 127) {
+                return KeyEnum.BACKSPACE;
+            }
+            if (ch == 24) {
+                return KeyEnum.CTRL_X;
+            }
             if (ch == 27) {
                 int next1 = terminal.reader().read(150);
                 if (next1 == '[' || next1 == 'O') {
@@ -137,6 +148,10 @@ public class Console {
                     return KeyEnum.UNKNOWN;
                 }
                 return KeyEnum.ESCAPE; 
+            }
+            if (ch >= 32 || ch == 9) {
+                lastChar = (char) ch;
+                return KeyEnum.CHAR;
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -152,5 +167,31 @@ public class Console {
             .append(message)
             .style(AttributedStyle.DEFAULT)
             .toAnsi(terminal);
+    }
+
+
+    public char getLastChar() {
+        return lastChar;
+    }
+
+    // con ese escape se mueve el cursor
+    public void moveCursor(int row, int col) {
+        print("\033[" + row + ";" + col + "H");
+    }
+
+    public int getWidth() {
+        int width = terminal.getColumns();
+        if (width <= 0) {
+            return 80; // por defecto
+        }
+        return width;
+    }
+
+    public int getHeight() {
+        int height = terminal.getRows();
+        if (height <= 0) {
+            return 24;
+        }
+        return height;
     }
 }
