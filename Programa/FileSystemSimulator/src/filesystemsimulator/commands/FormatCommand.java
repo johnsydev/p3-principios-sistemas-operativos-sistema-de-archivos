@@ -1,6 +1,7 @@
 package filesystemsimulator.commands;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.FileSystem;
 import filesystemsimulator.fs.Formatter;
 import filesystemsimulator.shell.Session;
 import filesystemsimulator.ui.ArrowMenu;
@@ -8,6 +9,8 @@ import filesystemsimulator.ui.Console.TextColor;
 import java.io.File;
 
 public class FormatCommand implements Command {
+
+    private static final int MIN_PASSWORD_LENGTH = 6;
 
     @Override
     public String getHelp() {
@@ -26,7 +29,14 @@ public class FormatCommand implements Command {
         // nombre del disco 
         String diskName = "";
         while (true) {
-            diskName = session.console.readLine(session.console.getColoredText("Ingrese el nombre del disco (default: myDisk): ", questionColor)).trim();
+            String input = session.console.readLine(session.console.getColoredText("Ingrese el nombre del disco (default: myDisk): ", questionColor));
+            if (input == null) { // ctrl+c
+                session.console.printError("Formateado cancelado.");
+                if (session.fs == null) session.exit();
+                return;
+            }
+            diskName = input.trim();
+
             if (diskName.isEmpty()) {
                 diskName = "myDisk";
             }
@@ -62,7 +72,6 @@ public class FormatCommand implements Command {
             break;
         }
 
-
         // tamaño del disco 
         int diskSizeKB = 1024; // tamaño en KB
         String[] sizeOptions = {"256 KB", "512 KB", "1 MB", "5 MB", "10 MB", "Otro..."};
@@ -91,7 +100,14 @@ public class FormatCommand implements Command {
             case 5:
                 // pedir hasta que meta un numero valido
                 while (true) {
-                    String customSizeStr = session.console.readLine(session.console.getColoredText("Ingrese el tamaño del disco en KB (minimo: 256, maximo: 20480): ", questionColor)).trim();
+                    String customInput = session.console.readLine(session.console.getColoredText("Ingrese el tamaño del disco en KB (minimo: 256, maximo: 20480): ", questionColor));
+                    if (customInput == null) { // ctrl+c
+                        session.console.printError("Formateado cancelado.");
+                        if (session.fs == null) session.exit();
+                        return;
+                    }
+                    String customSizeStr = customInput.trim();
+
                     try {
                         diskSizeKB = Integer.parseInt(customSizeStr);
                     } catch (NumberFormatException e) {
@@ -160,11 +176,42 @@ public class FormatCommand implements Command {
             else session.console.printError("Formateado cancelado.");
             return;
         }
+
+        // contraseña de root: se pide dos veces y se repite hasta que coincidan
+        String rootPassword;
+        while (true) {
+            rootPassword = session.console.readPassword("Ingrese la contraseña de root (minimo " + MIN_PASSWORD_LENGTH + " caracteres): ");
+            if (rootPassword == null) { // Ctrl+C / Ctrl+D
+                session.console.printError("Formateado cancelado.");
+                session.exit();
+                return;
+            }
+            if (rootPassword.length() < MIN_PASSWORD_LENGTH) {
+                session.console.printError("La contraseña debe tener al menos " + MIN_PASSWORD_LENGTH + " caracteres.");
+                continue;
+            }
+
+            String confirmPassword = session.console.readPassword("Confirme la contraseña de root: ");
+            if (confirmPassword == null) {
+                session.console.printError("Formateado cancelado.");
+                session.exit();
+                return;
+            }
+            if (!rootPassword.equals(confirmPassword)) {
+                session.console.printError("Las contraseñas no coinciden. Intente de nuevo.");
+                continue;
+            }
+            break;
+        }
+
         // creación del disco PENDIENTE
         try {
-            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy);
-            session.fs.setDisk(disk);
+            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, (byte) assignmentStrategy, rootPassword);
+            disk.close();
+            session.fs = FileSystem.mount(diskName + ".fs");
             session.setDiskName(diskName);
+            session.user = session.fs.getUserTable().findByUid((short) 0);
+            session.goHome();
         } catch (Exception e) {
             session.console.printError("Error al crear el disco: " + e.getMessage());
             session.exit();

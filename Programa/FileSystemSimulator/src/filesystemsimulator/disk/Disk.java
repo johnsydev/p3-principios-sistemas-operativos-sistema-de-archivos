@@ -83,6 +83,9 @@ public class Disk {
         return byteFromHex(hex);
     }
 
+    public void close() throws Exception {
+        diskFile.close();
+    }
 
     // Utils
 
@@ -99,5 +102,13 @@ public class Disk {
         if (blockNumber < 0 || blockNumber >= totalBlocks) {
             throw new IllegalArgumentException("Numero de bloque invalido: " + blockNumber);
         }
+    }
+
+    public int getBlockSize() {
+        return blockSize;
+    }
+
+    public int getTotalBlocks() {
+        return totalBlocks;
     }
 }
