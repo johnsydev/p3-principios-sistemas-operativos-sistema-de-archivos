@@ -131,6 +131,14 @@ public class Superblock {
         freeBlocks += count;
     }
 
+    public void useInodes(int count) {
+        freeInodes -= count;
+    }
+
+    public void clearInodes(int count) {
+        freeInodes += count;
+    }
+
     public String getFsName() {
         return fsName;
     }
@@ -205,5 +213,9 @@ public class Superblock {
 
     public static int getRootInode() {
         return ROOT_INODE;
+    }
+
+    public int getInodesPerBlock() {
+        return blockSize / Inode.SIZE;
     }
 }
