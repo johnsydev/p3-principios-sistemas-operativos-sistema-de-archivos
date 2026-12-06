@@ -30,6 +30,7 @@ public class Shell {
         commands.put("ls", new LsCommand());
         commands.put("touch", new TouchCommand());
         commands.put("note", new NoteCommand());
+        commands.put("cat", new CatCommand());
     }
 
     private String getPrompt() {
