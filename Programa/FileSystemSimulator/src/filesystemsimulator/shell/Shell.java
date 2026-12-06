@@ -25,6 +25,7 @@ public class Shell {
         commands.put("viewmap", new ViewMapCommand());
         commands.put("viewsb", new ViewSbCommand());
         commands.put("whoami", new WhoamiCommand());
+        commands.put("mkdir", new MkdirCommand());
     }
 
     private String getPrompt() {

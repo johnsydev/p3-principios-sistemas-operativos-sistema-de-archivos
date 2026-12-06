@@ -5,6 +5,7 @@ import filesystemsimulator.fs.allocation.AllocationStrategy;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
 import filesystemsimulator.fs.structs.Superblock;
+import filesystemsimulator.fs.structs.User;
 import filesystemsimulator.security.GroupTable;
 import filesystemsimulator.security.UserTable;
 
@@ -17,6 +18,7 @@ public class FileSystem {
     private InodeTable inodeTable;
     private AllocationStrategy allocation;
     private DirectoryManager directoryManager;
+    private PathResolver pathResolver;
 
     public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
@@ -47,7 +49,19 @@ public class FileSystem {
         fileSystem.inodeTable = new InodeTable(disk, fileSystem.superblock);
         fileSystem.allocation = AllocationStrategy.create(fileSystem.superblock.getStrategy(), disk, fileSystem.bitmap);
         fileSystem.directoryManager = new DirectoryManager(fileSystem.inodeTable, fileSystem.allocation);
+        fileSystem.pathResolver = new PathResolver(fileSystem.directoryManager, fileSystem.inodeTable);
         return fileSystem;
+    }
+
+    public int makeDir(User user, int cwd, String ruta) throws Exception {
+        int padreInode = getPathResolver().resolveParent(ruta, cwd);
+        String nombre = getPathResolver().getLastName(ruta);
+
+        if (directoryManager.find(padreInode, nombre) != null) {
+            throw new FsException("El directorio ya existe");
+        }
+
+        return directoryManager.createDir(padreInode, nombre, user.getUid(), user.getGid(), (byte) 0x75);
     }
 
     public Disk getDisk() {
@@ -91,6 +105,6 @@ public class FileSystem {
     }
 
     public PathResolver getPathResolver() {
-        return new PathResolver(directoryManager, inodeTable);
+        return pathResolver;
     }
 }
