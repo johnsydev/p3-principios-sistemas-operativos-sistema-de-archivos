@@ -20,15 +20,16 @@ public class Shell {
         commands.put("format", new FormatCommand());
         commands.put("exit", new ExitCommand());
         commands.put("help", new HelpCommand(commands));
+        commands.put("pwd", new PwdCommand());
         commands.put("viewblock", new ViewBlockCommand());
+        commands.put("viewmap", new ViewMapCommand());
         commands.put("viewsb", new ViewSbCommand());
         commands.put("whoami", new WhoamiCommand());
-        commands.put("viewmap", new ViewMapCommand());
     }
 
     private String getPrompt() {
-        String userName = "root";
-        String currentDirectory = "";
+        String userName = session.user != null ? session.user.getUsername().trim() : "root";
+        String currentDirectory = session.getCurrentDirectoryPath();
         String currentFS = session.diskName != null ? session.diskName : "no-disk";
 
         String prompt = userName + "@" + currentFS + "> ";
@@ -83,6 +84,7 @@ public class Shell {
                     continue;
                 }
                 session.user = authenticatedUser;
+                session.goHome();
                 session.console.println("¡Autenticación exitosa!\n");
                 return; // autenticación exitosa
             } catch (Exception e) {

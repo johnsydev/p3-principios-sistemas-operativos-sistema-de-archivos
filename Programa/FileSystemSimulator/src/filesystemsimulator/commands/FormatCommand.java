@@ -211,6 +211,7 @@ public class FormatCommand implements Command {
             session.fs = FileSystem.mount(diskName + ".fs");
             session.setDiskName(diskName);
             session.user = session.fs.getUserTable().findByUid((short) 0);
+            session.goHome();
         } catch (Exception e) {
             session.console.printError("Error al crear el disco: " + e.getMessage());
             session.exit();
