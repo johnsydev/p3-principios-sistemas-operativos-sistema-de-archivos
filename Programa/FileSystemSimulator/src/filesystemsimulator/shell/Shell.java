@@ -28,6 +28,7 @@ public class Shell {
         commands.put("mkdir", new MkdirCommand());
         commands.put("cd", new CdCommand());
         commands.put("ls", new LsCommand());
+        commands.put("touch", new TouchCommand());
     }
 
     private String getPrompt() {
