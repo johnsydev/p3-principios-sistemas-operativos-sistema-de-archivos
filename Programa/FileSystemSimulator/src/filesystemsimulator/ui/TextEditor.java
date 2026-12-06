@@ -44,8 +44,10 @@ public class TextEditor {
         Attributes original = console.enterRawMode();
         try {
             while (true) {
-                adjustScroll();
-                draw();
+                if (!console.hasPendingInput()) { // para evitar error visual al pegar mucho texto
+                    adjustScroll();
+                    draw();
+                }
                 KeyEnum key = console.readKey();
 
                 if (key == KeyEnum.CTRL_X) {

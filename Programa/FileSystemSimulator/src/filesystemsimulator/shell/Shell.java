@@ -31,6 +31,7 @@ public class Shell {
         commands.put("touch", new TouchCommand());
         commands.put("note", new NoteCommand());
         commands.put("cat", new CatCommand());
+        commands.put("less", new LessCommand());
     }
 
     private String getPrompt() {

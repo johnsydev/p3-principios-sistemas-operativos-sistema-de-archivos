@@ -2,8 +2,10 @@ package filesystemsimulator.commands;
 
 import java.nio.charset.StandardCharsets;
 
+import filesystemsimulator.fs.OpenFileTable;
 import filesystemsimulator.fs.PathResolver;
 import filesystemsimulator.fs.structs.DirEntry;
+import filesystemsimulator.fs.structs.OpenFileEntry;
 import filesystemsimulator.shell.Session;
 import filesystemsimulator.ui.TextEditor;
 
@@ -21,6 +23,9 @@ public class NoteCommand implements Command {
             return;
         }
         String ruta = args[0];
+
+        OpenFileTable oft = null;
+        int slot = -1;   
 
         try {
             // ocupamos el path real
@@ -42,6 +47,10 @@ public class NoteCommand implements Command {
                 fileInode = entry.getInode();
             }
 
+            // abrir el archivo en modo escritura antes de leerlo
+            oft = session.fs.getOpenFileTable();
+            slot = oft.open(fileInode, session.user.getUid(), session.getPid(), OpenFileEntry.MODE_WRITE);
+
             // leer el contenido del archivo
             byte[] data = session.fs.readFile(session.user, fileInode);
             String text = new String(data, StandardCharsets.UTF_8);
@@ -57,6 +66,15 @@ public class NoteCommand implements Command {
             }
         } catch (Exception e) {
             session.console.printError("note: " + e.getMessage());
+        } finally {
+            // cerrar siempre, aunque el editor o la escritura hayan fallado
+            if (oft != null && slot >= 0) {
+                try {
+                    oft.close(slot);
+                } catch (Exception e) {
+                    session.console.printError("note: no se pudo cerrar el archivo: " + e.getMessage());
+                }
+            }
         }
     }
 }

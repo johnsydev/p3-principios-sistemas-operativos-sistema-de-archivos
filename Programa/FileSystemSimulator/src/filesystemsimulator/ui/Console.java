@@ -194,4 +194,13 @@ public class Console {
         }
         return height;
     }
+
+    // esto es para evitar error visual al pegar mucho texto
+    public boolean hasPendingInput() {
+        try {
+            return terminal.reader().peek(1) >= 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }
