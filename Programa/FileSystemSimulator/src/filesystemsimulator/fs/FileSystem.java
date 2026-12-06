@@ -2,6 +2,8 @@ package filesystemsimulator.fs;
 
 import filesystemsimulator.disk.Disk;
 import filesystemsimulator.fs.allocation.AllocationStrategy;
+import filesystemsimulator.fs.structs.DirEntry;
+import filesystemsimulator.fs.structs.Inode;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
 import filesystemsimulator.fs.structs.Superblock;
@@ -62,6 +64,73 @@ public class FileSystem {
         }
 
         return directoryManager.createDir(padreInode, nombre, user.getUid(), user.getGid(), (byte) 0x75);
+    }
+
+    // Crea un archivo vacío en la ruta especificada. Devuelve el inodo del archivo nuevo.
+    public int createFile(User user, int cwd, String ruta) throws Exception {
+        int padreInode = getPathResolver().resolveParent(ruta, cwd);
+        String nombre = getPathResolver().getLastName(ruta);
+
+        if (directoryManager.find(padreInode, nombre) != null) {
+            throw new FsException("El archivo ya existe");
+        }
+
+       
+        Inode inode = new Inode(Inode.FILE, (byte) 0x64, user.getUid(), user.getGid());
+        int inodeId = inodeTable.allocate(inode);
+
+        try {
+            directoryManager.add(padreInode, new DirEntry(inodeId, Inode.FILE, nombre));
+        } catch (Exception e) {
+            inodeTable.freeInode(inodeId);   // no dejar el inodo reservado si add falló
+            throw e;
+        }
+        return inodeId;
+    }
+
+    // Lee el contenido completo del archivo cuyo inodo es "numero".
+    public byte[] readFile(User user, int numero) throws Exception {
+        Inode inode = inodeTable.readInode(numero);
+
+        if (inode.isDir()) {
+            throw new FsException("Es un directorio, no se puede leer");
+        }
+
+        byte[] data = allocation.readData(inode);
+
+        // actualizar la fecha y guardar el inodo
+        inode.setAccessedTime(System.currentTimeMillis());
+        inodeTable.writeInode(numero, inode);
+
+        return data;
+    }
+
+    public void writeFile(User user, int numero, byte[] data) throws Exception {
+        Inode inode = inodeTable.readInode(numero);
+
+        if (inode.isDir()) {
+            throw new FsException("Es un directorio, no se puede escribir");
+        }
+
+        allocation.writeData(inode, data);
+
+        // actualizar la fecha y guardar el inodo
+        inode.setAccessedTime(System.currentTimeMillis());
+        inode.setModifiedTime(System.currentTimeMillis());
+        inodeTable.writeInode(numero, inode);
+    }
+
+    // Devuelve el inodo número "numero" 
+    public Inode stat(int numero) throws Exception {
+        Inode inode = inodeTable.readInode(numero);
+        if (inode.isFree()) {
+            throw new FsException("No existe el inodo " + numero);
+        }
+        return inode;
+    }
+
+    public AllocationStrategy getAllocationStrategy() {
+        return allocation;
     }
 
     public Disk getDisk() {

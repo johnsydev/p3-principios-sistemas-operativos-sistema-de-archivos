@@ -24,9 +24,9 @@ public class Formatter {
     public static final int BLOCKS_PER_INODE = 4;
 
     // permisos de los directorios iniciales
-    private static final byte PERMS_ROOT_DIR = 75;   // /
-    private static final byte PERMS_USER_DIR = 75;   // /user
-    private static final byte PERMS_HOME_ROOT = 70;  // /root
+    private static final byte PERMS_ROOT_DIR = 0x75;   // /
+    private static final byte PERMS_USER_DIR = 0x75;   // /user
+    private static final byte PERMS_HOME_ROOT = 0x70;  // /root
 
     // tamaño en bytes de cada registro
     private static final int USER_SIZE = 128;
