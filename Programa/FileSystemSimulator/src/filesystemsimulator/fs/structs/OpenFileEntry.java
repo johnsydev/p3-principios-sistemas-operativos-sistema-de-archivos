@@ -28,6 +28,7 @@ public class OpenFileEntry {
     private short uid;
     private long pid;
     private long openedAt;
+    private int slot = -1;
 
     // entrada vacía
     public OpenFileEntry() {
@@ -85,4 +86,6 @@ public class OpenFileEntry {
 
     public void setActive(byte active) { this.active = active; }
     public void setMode(byte mode) { this.mode = mode; }
+    public int getSlot() { return slot; }
+    public void setSlot(int slot) { this.slot = slot; }
 }

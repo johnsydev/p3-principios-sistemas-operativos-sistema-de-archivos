@@ -41,7 +41,9 @@ public class OpenFileTable {
         if (!OpenFileEntry.isActiveAt(block, offset)) {
             return null;
         }
-        return OpenFileEntry.fromBytes(block, offset);
+        OpenFileEntry entry = OpenFileEntry.fromBytes(block, offset);
+        entry.setSlot(i);
+        return entry;
     }
 
     // no borra a las otras entradas del mismo bloque.

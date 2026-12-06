@@ -32,6 +32,9 @@ public class Shell {
         commands.put("note", new NoteCommand());
         commands.put("cat", new CatCommand());
         commands.put("less", new LessCommand());
+        commands.put("viewFilesOpen", new ViewFilesOpenCommand());
+        commands.put("viewFcb", new ViewFcbCommand());
+        commands.put("viewInode", new ViewInodeCommand());
     }
 
     private String getPrompt() {
