@@ -56,6 +56,8 @@ public class DirEntry {
     public byte getType() { return type; }
     public String getName() { return name; }
 
+    public boolean isDir() { return type == Inode.DIR; }
+
     public void setInode(int inode) { this.inode = inode; }
     public void setType(byte type) { this.type = type; }
     public void setName(String name) { this.name = name; }

@@ -26,6 +26,8 @@ public class Shell {
         commands.put("viewsb", new ViewSbCommand());
         commands.put("whoami", new WhoamiCommand());
         commands.put("mkdir", new MkdirCommand());
+        commands.put("cd", new CdCommand());
+        commands.put("ls", new LsCommand());
     }
 
     private String getPrompt() {
