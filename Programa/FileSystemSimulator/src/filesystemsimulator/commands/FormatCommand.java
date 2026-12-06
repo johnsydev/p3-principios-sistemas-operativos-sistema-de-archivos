@@ -206,7 +206,7 @@ public class FormatCommand implements Command {
 
         // creación del disco PENDIENTE
         try {
-            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, assignmentStrategy, rootPassword);
+            Disk disk = Formatter.format(diskName, diskSizeKB, blockSize, (byte) assignmentStrategy, rootPassword);
             disk.close();
             session.fs = FileSystem.mount(diskName + ".fs");
             session.setDiskName(diskName);

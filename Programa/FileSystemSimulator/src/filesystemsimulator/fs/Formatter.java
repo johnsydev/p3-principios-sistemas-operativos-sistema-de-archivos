@@ -1,6 +1,7 @@
 package filesystemsimulator.fs;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.allocation.AllocationStrategy;
 import filesystemsimulator.fs.structs.Group;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
@@ -22,13 +23,18 @@ public class Formatter {
     public static final short MAX_OPEN_FILES = 16;
     public static final int BLOCKS_PER_INODE = 4;
 
+    // permisos de los directorios iniciales
+    private static final byte PERMS_ROOT_DIR = 75;   // /
+    private static final byte PERMS_USER_DIR = 75;   // /user
+    private static final byte PERMS_HOME_ROOT = 70;  // /root
+
     // tamaño en bytes de cada registro
     private static final int USER_SIZE = 128;
     private static final int GROUP_SIZE = 32;
     private static final int OPEN_FILE_SIZE = 32;
     private static final int INODE_SIZE = 64;
 
-    public static Disk format(String diskName, int diskSizeKB, int blockSize, int strategy, String rootPassword) throws Exception {
+    public static Disk format(String diskName, int diskSizeKB, int blockSize, byte strategy, String rootPassword) throws Exception {
         int totalBlocks = diskSizeKB * 1024 / blockSize;
 
         Disk disk = new Disk();
@@ -44,29 +50,44 @@ public class Formatter {
         Superblock sb = createSuperblock(diskName, blockSize, totalBlocks, strategy);
         disk.writeBlock(1, sb.toBytes());
 
-        createRoot(disk, sb, rootPassword);
-
+        
         Bitmap bitmap = new Bitmap(disk, sb);
         for (int n = 0; n < sb.getDataStartBlock(); n++) {
             bitmap.set(n); // MBR, superbloque, bitmap, tablas e inodos
         }
         bitmap.save();
 
-        return disk;
-    }
-
-    // grupo root (gid 0) y usuario root (uid 0, gid 0), en el slot 0 de cada tabla
-    private static void createRoot(Disk disk, Superblock sb, String rootPassword) throws Exception {
+        // grupo root
         GroupTable groups = new GroupTable(disk, sb);
         groups.add(new Group((short) 0, Group.ACTIVE, "root"));
 
-        // el inodo del HOME queda en 0, por ahora
+        // directorios iniciales: / (inodo 1), /user (inodo 2) y /root (inodo 3)
+        InodeTable inodeTable = new InodeTable(disk, sb);
+        AllocationStrategy allocation = createAllocation(strategy, disk, sb, bitmap);
+        DirectoryManager dirs = new DirectoryManager(inodeTable, allocation);
+
+        int rootDir = dirs.createRoot((short) 0, (short) 0, PERMS_ROOT_DIR);
+        dirs.createDir(rootDir, "user", (short) 0, (short) 0, PERMS_USER_DIR);
+        int rootHome = dirs.createDir(rootDir, "root", (short) 0, (short) 0, PERMS_HOME_ROOT);
+
+        //usuario root, con su HOME ya creado
         UserTable users = new UserTable(disk, sb);
         users.add(new User((short) 0, (short) 0, User.ACTIVE,
-                "root", "Administrador", rootPassword, 0));
+                "root", "Administrador", rootPassword, rootHome));
+
+        // guardar lo que cambió
+        bitmap.save();
+        disk.writeBlock(1, sb.toBytes());
+
+        return disk;
     }
 
-    private static Superblock createSuperblock(String diskName, int blockSize, int totalBlocks, int strategy) {
+    // 0 = Contigua, 1 = Enlazada, 2 = Indexada
+    private static AllocationStrategy createAllocation(byte strategy, Disk disk, Superblock sb, Bitmap bitmap) {
+        return AllocationStrategy.create(strategy, disk, bitmap);
+    }
+
+    private static Superblock createSuperblock(String diskName, int blockSize, int totalBlocks, byte strategy) {
         int totalInodes = totalBlocks / BLOCKS_PER_INODE;
 
         // 0 = MBR, 1 = superbloque, desde el 2 van las secciones una tras otra

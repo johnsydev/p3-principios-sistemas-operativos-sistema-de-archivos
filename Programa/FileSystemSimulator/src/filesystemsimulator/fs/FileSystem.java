@@ -16,6 +16,7 @@ public class FileSystem {
     private Bitmap bitmap;
     private InodeTable inodeTable;
     private AllocationStrategy allocation;
+    private DirectoryManager directoryManager;
 
     public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
@@ -44,6 +45,7 @@ public class FileSystem {
         fileSystem.groupTable = new GroupTable(disk, fileSystem.superblock);
         fileSystem.bitmap = new Bitmap(disk, fileSystem.superblock);
         fileSystem.inodeTable = new InodeTable(disk, fileSystem.superblock);
+        fileSystem.directoryManager = new DirectoryManager(fileSystem.inodeTable, fileSystem.allocation);
         fileSystem.allocation = AllocationStrategy.create(fileSystem.superblock.getStrategy(), disk, fileSystem.bitmap);
         return fileSystem;
     }
@@ -82,5 +84,9 @@ public class FileSystem {
 
     public AllocationStrategy getAllocation() {
         return allocation;
+    }
+
+    public DirectoryManager getDirectoryManager() {
+        return directoryManager;
     }
 }
