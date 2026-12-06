@@ -37,6 +37,8 @@ public class FileSystemSimulator {
                 console.printError("Error al montar el disco: " + e.getMessage());
                 return;
             }
+
+            fs.getOpenFileTable().cleanDead();
             
         }
         

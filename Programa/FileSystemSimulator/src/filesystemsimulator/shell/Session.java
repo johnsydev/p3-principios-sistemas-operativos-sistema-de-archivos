@@ -18,6 +18,9 @@ public class Session {
     private int currentDirectoryInode;
     private String currentDirectoryPath = "";
 
+    // PID de esta terminal 
+    private final long pid = ProcessHandle.current().pid();
+
     public Session(Console console) {
         this.console = console;
     }
@@ -78,5 +81,9 @@ public class Session {
 
     public String getCurrentDirectoryPath() {
         return currentDirectoryPath;
+    }
+
+    public long getPid() {
+        return pid;
     }
 }

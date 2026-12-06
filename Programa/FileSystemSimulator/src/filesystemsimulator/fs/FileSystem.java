@@ -21,6 +21,7 @@ public class FileSystem {
     private AllocationStrategy allocation;
     private DirectoryManager directoryManager;
     private PathResolver pathResolver;
+    private OpenFileTable openFileTable;
 
     public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
@@ -52,6 +53,7 @@ public class FileSystem {
         fileSystem.allocation = AllocationStrategy.create(fileSystem.superblock.getStrategy(), disk, fileSystem.bitmap);
         fileSystem.directoryManager = new DirectoryManager(fileSystem.inodeTable, fileSystem.allocation);
         fileSystem.pathResolver = new PathResolver(fileSystem.directoryManager, fileSystem.inodeTable);
+        fileSystem.openFileTable = new OpenFileTable(fileSystem.disk, fileSystem.superblock);
         return fileSystem;
     }
 
@@ -175,5 +177,13 @@ public class FileSystem {
 
     public PathResolver getPathResolver() {
         return pathResolver;
+    }
+
+    public OpenFileTable getOpenFileTable() {
+        return openFileTable;
+    }
+
+    public void setOpenFileTable(OpenFileTable openFileTable) {
+        this.openFileTable = openFileTable;
     }
 }
