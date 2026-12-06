@@ -1,6 +1,7 @@
 package filesystemsimulator.fs;
 
 import filesystemsimulator.disk.Disk;
+import filesystemsimulator.fs.allocation.AllocationStrategy;
 import filesystemsimulator.fs.structs.MBR;
 import filesystemsimulator.fs.structs.Partition;
 import filesystemsimulator.fs.structs.Superblock;
@@ -14,7 +15,8 @@ public class FileSystem {
     private GroupTable groupTable;
     private Bitmap bitmap;
     private InodeTable inodeTable;
-    
+    private AllocationStrategy allocation;
+
     public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
         Disk disk = new Disk();
@@ -42,6 +44,7 @@ public class FileSystem {
         fileSystem.groupTable = new GroupTable(disk, fileSystem.superblock);
         fileSystem.bitmap = new Bitmap(disk, fileSystem.superblock);
         fileSystem.inodeTable = new InodeTable(disk, fileSystem.superblock);
+        fileSystem.allocation = AllocationStrategy.create(fileSystem.superblock.getStrategy(), disk, fileSystem.bitmap);
         return fileSystem;
     }
 
@@ -75,5 +78,9 @@ public class FileSystem {
 
     public InodeTable getInodeTable() {
         return inodeTable;
+    }
+
+    public AllocationStrategy getAllocation() {
+        return allocation;
     }
 }

@@ -103,4 +103,12 @@ public class Disk {
             throw new IllegalArgumentException("Numero de bloque invalido: " + blockNumber);
         }
     }
+
+    public int getBlockSize() {
+        return blockSize;
+    }
+
+    public int getTotalBlocks() {
+        return totalBlocks;
+    }
 }
