@@ -23,6 +23,7 @@ public class Shell {
         commands.put("viewblock", new ViewBlockCommand());
         commands.put("viewsb", new ViewSbCommand());
         commands.put("whoami", new WhoamiCommand());
+        commands.put("viewmap", new ViewMapCommand());
     }
 
     private String getPrompt() {

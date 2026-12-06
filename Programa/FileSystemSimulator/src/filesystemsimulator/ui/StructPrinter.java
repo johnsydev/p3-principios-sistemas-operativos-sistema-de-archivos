@@ -1,9 +1,11 @@
 package filesystemsimulator.ui;
 
+import filesystemsimulator.fs.Bitmap;
 import filesystemsimulator.fs.structs.Superblock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 public class StructPrinter {
 
@@ -69,5 +71,45 @@ public class StructPrinter {
     private static String dateText(long millis) {
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
         return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(format);
+    }
+
+    public static String printBlockMap(Bitmap bitmap, int total) {
+        // Filas de 32 o 64 bloques, según el tamaño del bitmap
+        int perRow = (total <= 1024) ? 32 : 64;
+
+        // un solo recorrido: cuántos hay ocupados y cuál es el último
+        int used = 0;
+        int lastUsed = -1;
+        for (int i = 0; i < total; i++) {
+            if (bitmap.isUsed(i)) {
+                used++;
+                lastUsed = i;
+            }
+        }
+
+        // hasta la última fila con algo ocupado, más una (si no hay nada ocupado, una sola)
+        int totalRows = (total + perRow - 1) / perRow;
+        int shownRows = (lastUsed < 0) ? 1 : Math.min(totalRows, lastUsed / perRow + 2);
+
+        StringBuilder sb = new StringBuilder();
+        for (int row = 0; row < shownRows; row++) {
+            int start = row * perRow;
+            int end = Math.min(start + perRow, total);
+            sb.append(String.format("%6d  ", start));   // número del primer bloque de la fila
+            for (int i = start; i < end; i++) {
+                sb.append(bitmap.isUsed(i) ? "█" : "·");
+            }
+            sb.append("\n");
+        }
+        if (shownRows < totalRows) {
+            sb.append("   ...\n");                       // filas omitidas
+        }
+
+        int free = total - used;
+        String percent = String.format(Locale.US, "%.1f", used * 100.0 / total).replace('.', ',');
+        sb.append("  Libres: ").append(free)
+          .append("   Ocupados: ").append(used)
+          .append("   Usado: ").append(percent).append(" %");
+        return sb.toString();
     }
 }
