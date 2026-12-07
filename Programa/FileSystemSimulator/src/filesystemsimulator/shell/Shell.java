@@ -44,6 +44,8 @@ public class Shell {
         commands.put("chown", new ChownCommand());
         commands.put("chmod", new ChmodCommand());
         commands.put("chown", new ChownCommand());
+        commands.put("ln", new LnCommand());
+        commands.put("mv", new MvCommand());
     }
 
     private String getPrompt() {
