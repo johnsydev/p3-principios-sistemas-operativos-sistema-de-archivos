@@ -139,6 +139,11 @@ public class Superblock {
         freeInodes += count;
     }
 
+    public void copyFrom(Superblock other) {
+        this.freeBlocks = other.freeBlocks;
+        this.freeInodes = other.freeInodes;
+    }
+
     public String getFsName() {
         return fsName;
     }

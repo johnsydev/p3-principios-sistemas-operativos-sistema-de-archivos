@@ -220,4 +220,9 @@ public class FormatCommand implements Command {
 
         session.console.println(session.console.getColoredText("Disco formateado exitosamente.\n", TextColor.GREEN));
     }
+
+    @Override
+    public boolean managesOwnLock() {
+        return true;
+    }
 }

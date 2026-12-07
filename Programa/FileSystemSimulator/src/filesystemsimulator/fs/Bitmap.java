@@ -13,7 +13,11 @@ public class Bitmap {
     public Bitmap(Disk disk, Superblock superblock) throws Exception {
         this.disk = disk;
         this.superblock = superblock;
+        reload();
+    }
 
+    // lee el bitmap del disco (al crearlo y otra vez si otra terminal lo cambio)
+    public void reload() throws Exception {
         int blockSize = superblock.getBlockSize();
         int start = superblock.getBitMapStartBlock();
         int bitmapBlocks = superblock.getUsersStartBlock() - start; // el bitmap termina donde empiezan los usuarios

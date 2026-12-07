@@ -3,10 +3,12 @@ package filesystemsimulator.disk;
 import filesystemsimulator.fs.FsException;
 import java.io.File;
 import java.io.RandomAccessFile;
+import java.nio.channels.FileLock;
 import java.util.Arrays;
 import java.util.HexFormat;
 
 public class Disk {
+    private FileLock lock;
     private RandomAccessFile diskFile;
     private int blockSize;
     private int totalBlocks;
@@ -34,6 +36,7 @@ public class Disk {
         }
 
         diskFile = new RandomAccessFile(filePath, "rw");
+        lock();
 
         // la primera linea (bloque 0) dice cuanto mide cada bloque
         diskFile.seek(0);
@@ -41,7 +44,7 @@ public class Disk {
 
         // si no hay linea o tiene cantidad impar, no puede ser hex de bytes
         if (firstLine == null || firstLine.isEmpty() || firstLine.length() % 2 != 0) {
-            diskFile.close();
+            close();
             throw new FsException("El archivo no es un disco valido");
         }
 
@@ -50,7 +53,7 @@ public class Disk {
 
         // todas las lineas miden lo mismo, asi que el archivo tiene que dividirse exacto
         if (diskFile.length() % lineLength != 0) {
-            diskFile.close();
+            close();
             throw new FsException("El archivo no es un disco valido");
         }
 
@@ -84,8 +87,26 @@ public class Disk {
     }
 
     public void close() throws Exception {
+        unlock(); // nunca dejar el candado puesto al cerrar
         diskFile.close();
     }
+
+    // toma el candado del disco, si otra terminal lo tiene, se queda esperando
+    public void lock() throws Exception {
+        if (lock == null) {
+            lock = diskFile.getChannel().lock();
+        }
+    }
+
+    // suelta el candado para que otra terminal pueda entrar
+    public void unlock() throws Exception {
+        if (lock != null) {
+            lock.release();
+            lock = null;
+        }
+    }
+
+
 
     // Utils
 

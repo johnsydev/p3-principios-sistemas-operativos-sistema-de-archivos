@@ -25,38 +25,46 @@ public class FileSystem {
     private PathResolver pathResolver;
     private OpenFileTable openFileTable;
 
-    public static FileSystem mount(String ruta) throws Exception {
+        public static FileSystem mount(String ruta) throws Exception {
         // validar archivo existe
         Disk disk = new Disk();
-        disk.openDisk(ruta);
-        byte[] bytes = disk.readBlock(0);
-        if (!MBR.isValid(bytes)) {
-            throw new FsException("El archivo no tiene un MBR valido");
+        disk.openDisk(ruta); // aqui ya se tiene el candado
+
+        try {
+            byte[] bytes = disk.readBlock(0);
+            if (!MBR.isValid(bytes)) {
+                throw new FsException("El archivo no tiene un MBR valido");
+            }
+            MBR mbr = MBR.fromBytes(bytes);
+            Partition partition = mbr.getPartition(0);
+            if (partition == null || !partition.isActive()) {
+                throw new FsException(mbr.getBootMessage(MBR.MSG_INVALID_TABLE));
+            }
+            if (partition.getType() != MBR.PARTITION_TYPE_DEFAULT) {
+                throw new FsException(mbr.getBootMessage(MBR.MSG_NOT_FOUND));
+            }
+            bytes = disk.readBlock(partition.getStartBlock());
+            if (!Superblock.isValid(bytes)) {
+                throw new FsException(mbr.getBootMessage(MBR.MSG_LOAD_ERROR));
+            }
+            FileSystem fileSystem = new FileSystem();
+            fileSystem.superblock = Superblock.fromBytes(bytes);
+            fileSystem.disk = disk;
+            fileSystem.userTable = new UserTable(disk, fileSystem.superblock);
+            fileSystem.groupTable = new GroupTable(disk, fileSystem.superblock);
+            fileSystem.bitmap = new Bitmap(disk, fileSystem.superblock);
+            fileSystem.inodeTable = new InodeTable(disk, fileSystem.superblock);
+            fileSystem.allocation = AllocationStrategy.create(fileSystem.superblock.getStrategy(), disk, fileSystem.bitmap);
+            fileSystem.directoryManager = new DirectoryManager(fileSystem.inodeTable, fileSystem.allocation);
+            fileSystem.pathResolver = new PathResolver(fileSystem.directoryManager, fileSystem.inodeTable);
+            fileSystem.openFileTable = new OpenFileTable(fileSystem.disk, fileSystem.superblock);
+
+            disk.unlock(); // ya se leyo todo lo necesario para montar, se suelta el candado
+            return fileSystem;
+        } catch (Exception e) {
+            disk.close(); // si algo fallo, se suelta el candado y se cierra el disco
+            throw e;
         }
-        MBR mbr = MBR.fromBytes(bytes);
-        Partition partition = mbr.getPartition(0);
-        if (partition == null || !partition.isActive()) {
-            throw new FsException(mbr.getBootMessage(MBR.MSG_INVALID_TABLE));
-        }
-        if (partition.getType() != MBR.PARTITION_TYPE_DEFAULT) {
-            throw new FsException(mbr.getBootMessage(MBR.MSG_NOT_FOUND));
-        }
-        bytes = disk.readBlock(partition.getStartBlock());
-        if (!Superblock.isValid(bytes)) {
-            throw new FsException(mbr.getBootMessage(MBR.MSG_LOAD_ERROR));
-        }
-        FileSystem fileSystem = new FileSystem();
-        fileSystem.superblock = Superblock.fromBytes(bytes);
-        fileSystem.disk = disk;
-        fileSystem.userTable = new UserTable(disk, fileSystem.superblock);
-        fileSystem.groupTable = new GroupTable(disk, fileSystem.superblock);
-        fileSystem.bitmap = new Bitmap(disk, fileSystem.superblock);
-        fileSystem.inodeTable = new InodeTable(disk, fileSystem.superblock);
-        fileSystem.allocation = AllocationStrategy.create(fileSystem.superblock.getStrategy(), disk, fileSystem.bitmap);
-        fileSystem.directoryManager = new DirectoryManager(fileSystem.inodeTable, fileSystem.allocation);
-        fileSystem.pathResolver = new PathResolver(fileSystem.directoryManager, fileSystem.inodeTable);
-        fileSystem.openFileTable = new OpenFileTable(fileSystem.disk, fileSystem.superblock);
-        return fileSystem;
     }
 
     private void require(boolean allowed) throws FsException {
@@ -335,6 +343,13 @@ public class FileSystem {
             throw new FsException("No existe el inodo " + numero);
         }
         return inode;
+    }
+
+    public void refresh() throws Exception {
+        byte[] bytes = disk.readBlock(1);
+        Superblock fresh = Superblock.fromBytes(bytes);
+        superblock.copyFrom(fresh);
+        bitmap.reload();
     }
 
     // Crea /user/<username> como root 

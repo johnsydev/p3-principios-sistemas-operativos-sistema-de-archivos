@@ -1,30 +1,30 @@
-# File System Simulator
+
+r# File System Simulator
 
 ## Información del proyecto
 
-**Estudiantes:** 
+**Estudiantes:**
 
 2024178835 - Johnsy Steven López Aguilar  
 2023344598 - Sergio Montoya Badilla
 
-**Curso:** Principios de Sistemas Operativos  
+**Curso:** Principios de Sistemas Operativos
 
 **Proyecto:** Proyecto #3 - Sistema de Archivos
 
-**Estado del proyecto:** -
-
-**Enlace del video:** -
+**Estado del proyecto:** Completo (Excelente)
 
 ---
 
 ## Descripción
 
+Simulador de un sistema de archivos tipo UNIX que se usa desde una consola con comandos similares a los de Linux. Todo el sistema vive dentro de un único archivo `.fs`, que representa el disco y se guarda en hexadecimal, una línea por bloque. Dentro del disco se encuentran el MBR, el superbloque, el bitmap de bloques libres, las tablas de usuarios, grupos y archivos abiertos, la tabla de inodos y los bloques de datos.
 
 ---
 
 ## Objetivo
 
-
+Aplicar los conceptos de gestión de archivos vistos en el curso (bloques, inodos o FCB, directorios, estrategias de asignación, espacio libre y protección) construyendo un sistema de archivos funcional cuyas estructuras internas se guardan y se leen realmente desde el disco simulado.
 
 ---
 
@@ -32,8 +32,17 @@
 
 ### Alcanzados
 
+- Creación (`format`) y apertura de discos `.fs` con MBR, superbloque y validación al montar.
+- Bitmap de bloques libres y tabla de inodos guardados en el disco.
+- Las tres estrategias de asignación: secuencial (contigua), lista (enlazada) e índice (indexada).
+- Árbol de directorios con rutas absolutas y relativas.
+- Usuarios y grupos con login, permisos de dueño y grupo, y el usuario root.
+- Comandos: `mkdir`, `cd`, `pwd`, `ls` (`-R`), `touch`, `note`, `cat`, `less`, `rm` (comodines y `-R`), `ln`, `chmod`, `chown` (`-R`), `chgrp` (`-R`), `whoami`, `viewBlock`, `viewSB`, `viewMap`. (completar)
+- Tabla de archivos abiertos en el disco.
+
 ### No alcanzados
 
+- Teníamos pensado realizar un visor con interfaz gráfica pero por limitaciones en tiempo no fue posible.
 
 ---
 
@@ -41,93 +50,73 @@
 
 ## Requisitos previos
 
-Para ejecutar el proyecto se requiere:
-
-- **Java 17 o superior.**
-- **Apache NetBeans**, únicamente si se desea ejecutar el proyecto desde el IDE.
-- Sistema operativo compatible con Java.
-
-No es necesario instalar herramientas adicionales para utilizar la aplicación una vez que el proyecto ha sido descargado con todas sus dependencias.
+- **Java 21 o superior.**
+- **Windows**, usando la consola `cmd` o PowerShell.
+- La librería **JLine 4.7.1** ya viene incluida en `Programa/FileSystemSimulator/lib`, no hay que instalar nada más.
 
 ---
 
 ## Descargar el proyecto
 
-El repositorio puede clonarse mediante Git:
-
 ```bash
 git clone https://github.com/johnsydev/p3-principios-sistemas-operativos-sistema-de-archivos.git
-```
-
-Después de clonar el repositorio, ingresar a la carpeta del proyecto:
-
-```bash
 cd p3-principios-sistemas-operativos-sistema-de-archivos
 ```
 
 ---
 
-## Opción 1: Ejecutar desde NetBeans
+## Compilar y ejecutar
 
-1. Abrir **Apache NetBeans**.
-2. Seleccionar **File → Open Project**.
-3. Buscar la carpeta del proyecto clonado.
-4. Abrir el proyecto.
-5. Localizar la clase principal:
-
-```text
-FileSystemSimulator.java
-```
-
-6. Ejecutar el proyecto utilizando **F6** o la opción **Run Project**.
-
-Al iniciar la aplicación se crea la ventana principal del simulador y se puede interactuar con ella.
-
----
-
-## Opción 2: Ejecutar desde la línea de comandos
-
-Ingresar a la carpeta donde se encuentra el proyecto:
+Los scripts están en la carpeta raíz del repositorio.
 
 ```bash
-cd Programa/FileSystemSimulator
+./compilar.bat
+./ejecutar.bat
 ```
 
-### Compilar
+`compilar.bat` compila todo lo que está en `src` y deja las clases en `build/classes`. `ejecutar.bat` cambia la consola a UTF-8 y arranca el simulador.
 
-En Windows PowerShell se puede utilizar:
+Para abrir un disco que ya existe, se pasa su nombre:
 
 ```bash
-./compilar
+./ejecutar.bat disco.fs
 ```
 
-El comando compila las clases Java ubicadas dentro de `src` y coloca los archivos `.class` generados en ```build/classes```.
-
-### Ejecutar
-
-Una vez compilado el proyecto:
-
-```bash
-./ejecutar
-```
-
-La aplicación debería abrir la ventana principal del simulador.
-
-No cierre la consola hasta que termine de utilizar el simulador.
-
-Los scripts de compilación y ejecución se encuentran en el archivo `compilar.bat` y `ejecutar.bat` dentro de la carpeta del proyecto.
+> El simulador debe ejecutarse en `cmd` o PowerShell. La consola integrada de NetBeans no soporta el manejo de teclas de JLine (flechas, editor `note`, `less`), por lo que NetBeans solo se recomienda para editar el código.
 
 ---
 
 # Guía de uso
 
-## 1. Configurar el sistema
+## 1. Crear un disco
 
-## 2. Ejecución
+Si se ejecuta sin indicar un disco, el programa pide los datos del disco nuevo con menús de flechas: nombre, tamaño del disco, tamaño de bloque y estrategia de asignación. Después se define la contraseña de root y se entra directamente como root.
+
+## 2. Abrir un disco existente
+
+Con `./ejecutar.bat disco.fs`, el programa valida el disco y pide usuario y contraseña (3 intentos).
+
+## 3. Comandos
+
+El comando `help` muestra la lista completa. Algunos ejemplos:
+
+```text
+mkdir docs              crea una carpeta
+cd docs                 entra a la carpeta
+touch notas.txt         crea un archivo vacío
+note notas.txt          abre el editor (Ctrl+X para salir)
+cat notas.txt           muestra el contenido
+ls -R                   muestra el árbol completo
+chmod 64 notas.txt      dueño lee y escribe, grupo solo lee
+rm -R docs              borra la carpeta con todo su contenido
+viewMap                 muestra los bloques libres y ocupados
+```
+
+---
 
 # Arquitectura del sistema
 
-El proyecto utiliza una separación por responsabilidades entre los diferentes componentes.
+El proyecto está organizado en paquetes según su responsabilidad.
 
 ## Estructura de archivos
 
@@ -140,46 +129,77 @@ p3-principios-sistemas-operativos-sistema-de-archivos/
 │   └── disk1.fs
 └── Programa/
     └── FileSystemSimulator/
-        ├── build.xml
-        ├── manifest.mf
-        ├── build/          (Clases compiladas)
-        ├── lib/
-        ├── nbproject/      (Configuración de NetBeans)
-        ├── src/
-        │   └── filesystemsimulator/
-        │       ├── FileSystemSimulator.java
-        └── test/
-
+        ├── lib/                  (JLine)
+        └── src/
+            ├── myFileSystem.java (punto de entrada)
+            └── filesystemsimulator/
+                ├── commands/     (un archivo por comando)
+                ├── disk/         (lectura y escritura de bloques)
+                ├── fs/           (sistema de archivos)
+                │   ├── allocation/  (estrategias de asignación)
+                │   └── structs/     (MBR, superbloque, inodo, entradas...)
+                ├── security/     (usuarios, grupos, permisos, login)
+                ├── shell/        (consola de comandos y sesión)
+                ├── ui/           (consola, menús, editor, paginador)
+                └── utils/
 ```
 
 ## Funcionalidades de cada componente
 
-| Componente | Capa | Responsabilidad |
-| --- | --- | --- |
-| `FileSystemSimulator.java` | Principal | Punto de entrada de la aplicación.
+| Componente | Responsabilidad |
+| --- | --- |
+| `disk` | Lee y escribe bloques completos en el archivo `.fs` (en hexadecimal). |
+| `fs` | Formatea, monta y ofrece las operaciones del sistema de archivos (crear, leer, escribir, borrar, mover, enlazar). |
+| `fs/allocation` | Las tres estrategias de asignación de bloques. |
+| `fs/structs` | Cómo se guarda cada estructura en bytes (MBR, superbloque, inodo, entrada de directorio). |
+| `security` | Tablas de usuarios y grupos, autenticación y revisión de permisos. |
+| `shell` | Lee los comandos, los separa en argumentos y llama al comando correspondiente. |
+| `commands` | La lógica de cada comando. |
+| `ui` | Colores, menús con flechas, editor de texto y paginador. |
+
 ---
 
 # Funcionamiento interno
+
+Distribución del disco (ejemplo con 256 KB y bloques de 512 bytes):
+
+| Bloques | Contenido |
+| --- | --- |
+| 0 | MBR (texto de arranque, tabla de particiones, firma 55AA) |
+| 1 | Superbloque |
+| 2 | Bitmap de bloques libres |
+| 3 - 6 | Tabla de usuarios |
+| 7 | Tabla de grupos |
+| 8 | Tabla de archivos abiertos |
+| 9 - 24 | Tabla de inodos |
+| 25 en adelante | Datos |
+
+Cada archivo y carpeta tiene un inodo con su tipo, permisos, dueño, grupo, tamaño, fechas y la información de sus bloques. Las carpetas son archivos cuyo contenido son entradas de 32 bytes (número de inodo, tipo y nombre), incluidas `.` y `..`.
 
 ---
 
 # Consideraciones y limitaciones
 
+- Los permisos usan dos dígitos (dueño y grupo), como indica el enunciado; no existe la clase "otros". Por eso `/` y `/user` se pueden atravesar por todos, para que cada usuario llegue a su carpeta.
+- Cada usuario pertenece a un solo grupo, elegido al crearlo.
+- Los nombres tienen como máximo 27 caracteres y no pueden tener espacios.
+- Con asignación indexada, un archivo puede ocupar como máximo `tamaño de bloque / 4` bloques.
+- (completar)
 
 ---
 
 # Tecnologías utilizadas
 
-* **Java (JDK 17+)**
-* **Java Swing**
-* **Apache NetBeans / IDE Java**
+* **Java 21**
+* **JLine 4.7.1** (manejo de la consola)
+* **Apache NetBeans**
 * **Git / GitHub**
-
-La aplicación se ejecuta de manera local y no requiere dependencias ni servicios externos adicionales.
 
 ---
 
 # Conclusión
+
+(completar)
 
 ---
 
