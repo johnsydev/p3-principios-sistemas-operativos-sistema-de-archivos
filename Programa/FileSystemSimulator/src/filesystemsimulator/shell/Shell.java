@@ -39,9 +39,11 @@ public class Shell {
         commands.put("groupadd", new GroupAddCommand());
         commands.put("passwd", new PasswdCommand());
         commands.put("su", new SuCommand());
-        
-
-    
+        commands.put("whereis", new WhereisCommand());
+        commands.put("rm", new RmCommand());
+        commands.put("chown", new ChownCommand());
+        commands.put("chmod", new ChmodCommand());
+        commands.put("chown", new ChownCommand());
     }
 
     private String getPrompt() {

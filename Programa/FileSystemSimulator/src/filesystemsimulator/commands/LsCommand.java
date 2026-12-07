@@ -34,7 +34,6 @@ public class LsCommand implements Command {
         List<DirEntry> entries;
         try {
             if (path != null) {
-                
                 dirInode = session.fs.getPathResolver().resolve(path, dirInode, session.user);
                 dirPath = PathResolver.normalize(path, dirPath); // solo para el titulo del -R
             }
@@ -46,6 +45,9 @@ public class LsCommand implements Command {
         }
 
         if (recursive) {
+            if (dirPath.isEmpty()) {
+                dirPath = "/";
+            }
             session.console.println(session.console.getColoredText(dirPath, TextColor.CYAN));
             printTree(session, dirInode, "");
             return;
@@ -105,7 +107,8 @@ public class LsCommand implements Command {
                 }
             }
         } catch (Exception e) {
-            session.console.printError("ls: " + e.getMessage());
+            // sin permiso de lectura: avisar bajo la rama de esa carpeta y seguir con las demás
+            session.console.printError(prefix + "ls: no se puede abrir el directorio: Permiso denegado");
         }
     }
 }
