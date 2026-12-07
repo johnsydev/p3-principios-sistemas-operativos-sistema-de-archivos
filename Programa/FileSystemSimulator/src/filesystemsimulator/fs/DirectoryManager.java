@@ -4,15 +4,14 @@ import filesystemsimulator.fs.allocation.AllocationStrategy;
 import filesystemsimulator.fs.structs.DirEntry;
 import filesystemsimulator.fs.structs.Inode;
 import filesystemsimulator.fs.structs.Superblock;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public class DirectoryManager {
 
-    InodeTable inodeTable;
-    AllocationStrategy allocation;
+    private final InodeTable inodeTable;
+    private final AllocationStrategy allocation;
 
     public DirectoryManager(InodeTable inodeTable, AllocationStrategy allocation) {
         this.inodeTable = inodeTable;
@@ -155,7 +154,7 @@ public class DirectoryManager {
             // enlazar en el padre
             add(padre, new DirEntry(nuevoInodoId, Inode.DIR, nombre));
         } catch (Exception e) {
-            inodeTable.freeInode(nuevoInodoId);   // no dejar el inodo reservado si algo falló
+            freeNewInode(nuevoInodo, nuevoInodoId);   // no dejar inodo ni bloques reservados si algo falló
             throw e;
         }
         return nuevoInodoId;
@@ -181,10 +180,43 @@ public class DirectoryManager {
             allocation.writeData(rootInode, data);
             inodeTable.writeInode(rootInodeId, rootInode);
         } catch (Exception e) {
-            inodeTable.freeInode(rootInodeId);
+            freeNewInode(rootInode, rootInodeId);
             throw e;
         }
         return rootInodeId;
+    }
+
+    // Libera un inodo recién reservado y los bloques que alcanzó a tener (si ya los tenía)
+    private void freeNewInode(Inode inode, int inodeId) {
+        try {
+            if (inode.getBlockCount() > 0) {
+                allocation.freeAllData(inode);
+            }
+            inodeTable.freeInode(inodeId);
+        } catch (Exception ignored) {
+            // si la limpieza también falla, se deja pasar para no tapar el error original
+        }
+    }
+
+    // Cambia a donde apunta la entrada ".." de una carpeta (lo usa move cuando la carpeta cambia de padre)
+    public void updateParent(int dir, int newParent) throws Exception {
+        Inode inode = inodeTable.readInode(dir);
+        byte[] data = allocation.readData(inode);
+        int size = Math.min(inode.getSize(), data.length);
+
+        for (int offset = 0; offset + DirEntry.SIZE <= size; offset += DirEntry.SIZE) {
+            DirEntry entry = DirEntry.fromBytes(data, offset);
+            if (!entry.isEmpty() && entry.getName().equals("..")) {
+                // se cambia solo esa entrada y se guarda la carpeta otra vez
+                DirEntry newEntry = new DirEntry(newParent, Inode.DIR, "..");
+                System.arraycopy(newEntry.toBytes(), 0, data, offset, DirEntry.SIZE);
+                allocation.writeData(inode, data);
+                inode.setModifiedTime(System.currentTimeMillis());
+                inodeTable.writeInode(dir, inode);
+                return;
+            }
+        }
+        throw new FsException("La carpeta no tiene entrada ..");
     }
 
     // vacío = no tiene nada aparte de "." y ".."
