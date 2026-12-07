@@ -24,7 +24,7 @@ public class CatCommand implements Command {
         int slot = -1;
     
         try {
-            int inodeId = session.fs.getPathResolver().resolve(ruta, session.getCurrentDirectoryInode());
+            int inodeId = session.fs.getPathResolver().resolve(ruta, session.getCurrentDirectoryInode(), session.user);
             Inode inode = session.fs.stat(inodeId);
             if (inode.isDir()) {
                 session.console.printError("cat: " + ruta + ": Es un directorio");

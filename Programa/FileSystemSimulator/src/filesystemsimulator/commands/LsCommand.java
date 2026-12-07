@@ -34,12 +34,14 @@ public class LsCommand implements Command {
         List<DirEntry> entries;
         try {
             if (path != null) {
-                dirInode = session.fs.getPathResolver().resolve(path, dirInode);
+                
+                dirInode = session.fs.getPathResolver().resolve(path, dirInode, session.user);
                 dirPath = PathResolver.normalize(path, dirPath); // solo para el titulo del -R
             }
-            entries = session.fs.getDirectoryManager().list(dirInode);
+            // listDir pide r en el directorio que se lista
+            entries = session.fs.listDir(session.user, dirInode);
         } catch (Exception e) {
-            session.console.printError(e.getMessage());
+            session.console.printError("ls: " + e.getMessage());
             return;
         }
 
@@ -81,41 +83,29 @@ public class LsCommand implements Command {
 
     private void printTree(Session session, int dirInodeId, String prefix) {
         try {
-            List<DirEntry> entries = session.fs.getDirectoryManager().list(dirInodeId);
+            // listDir también aquí: cada carpeta del árbol exige r
+            List<DirEntry> entries = session.fs.listDir(session.user, dirInodeId);
             entries = getFilteredOrderedEntries(entries);
 
             for (int i = 0; i < entries.size(); i++) {
                 DirEntry entry = entries.get(i);
-                boolean isLast = false;
-                if (i == entries.size() - 1) {
-                    isLast = true;
-                }
+                boolean isLast = (i == entries.size() - 1);
 
                 // el ultimo de la carpeta cierra la rama
-                String line;
-                if (isLast) {
-                    line = "└───";
-                } else {
-                    line = "├───";
-                }
+                String line = isLast ? "└───" : "├───";
 
                 if (entry.isDir()) {
                     session.console.println(prefix + line + session.console.getColoredText(entry.getName(), TextColor.CYAN));
 
                     // si esta carpeta no es la ultima, la linea sigue bajando
-                    String childPrefix;
-                    if (isLast) {
-                        childPrefix = prefix + "    ";
-                    } else {
-                        childPrefix = prefix + "│   ";
-                    }
+                    String childPrefix = isLast ? prefix + "    " : prefix + "│   ";
                     printTree(session, entry.getInode(), childPrefix); // recursión con el inodo de la carpeta
                 } else {
                     session.console.println(prefix + line + entry.getName());
                 }
             }
         } catch (Exception e) {
-            session.console.printError("No se puede listar el directorio: " + e.getMessage());
+            session.console.printError("ls: " + e.getMessage());
         }
     }
 }

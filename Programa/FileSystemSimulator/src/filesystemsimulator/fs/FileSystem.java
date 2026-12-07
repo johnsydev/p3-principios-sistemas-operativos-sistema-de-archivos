@@ -9,8 +9,9 @@ import filesystemsimulator.fs.structs.Partition;
 import filesystemsimulator.fs.structs.Superblock;
 import filesystemsimulator.fs.structs.User;
 import filesystemsimulator.security.GroupTable;
+import filesystemsimulator.security.Permissions;
 import filesystemsimulator.security.UserTable;
-
+import java.util.List;
 
 public class FileSystem {
     private Disk disk;
@@ -58,9 +59,33 @@ public class FileSystem {
         return fileSystem;
     }
 
+    private void require(boolean allowed) throws FsException {
+        if (!allowed) {
+            throw new FsException("Permisos denegados");
+        }
+    }
+
+    // Crear en un directorio exige w y x sobre ese directorio (el padre)
+    private void requireCreateIn(User user, Inode parent) throws FsException {
+        require(Permissions.canWrite(user, parent) && Permissions.canExec(user, parent));
+    }
+
+    // r en el directorio
+    public List<DirEntry> listDir(User user, int dir) throws Exception {
+        Inode inode = inodeTable.readInode(dir);
+        if (!inode.isDir()) {
+            throw new FsException("No es un directorio");
+        }
+        require(Permissions.canRead(user, inode));
+        return directoryManager.list(dir);
+    }
+
+    // w y x en el directorio padre
     public int makeDir(User user, int cwd, String ruta) throws Exception {
-        int padreInode = getPathResolver().resolveParent(ruta, cwd);
+        int padreInode = getPathResolver().resolveParent(ruta, cwd, user);   // pide x en cada paso del camino
         String nombre = getPathResolver().getLastName(ruta);
+
+        requireCreateIn(user, inodeTable.readInode(padreInode));
 
         if (directoryManager.find(padreInode, nombre) != null) {
             throw new FsException("El directorio ya existe");
@@ -69,16 +94,18 @@ public class FileSystem {
         return directoryManager.createDir(padreInode, nombre, user.getUid(), user.getGid(), (byte) 0x75);
     }
 
-    // Crea un archivo vacío en la ruta especificada. Devuelve el inodo del archivo nuevo.
+    // Crea un archivo vacío en la ruta especificada (w y x en el directorio padre).
+    // Devuelve el inodo del archivo nuevo.
     public int createFile(User user, int cwd, String ruta) throws Exception {
-        int padreInode = getPathResolver().resolveParent(ruta, cwd);
+        int padreInode = getPathResolver().resolveParent(ruta, cwd, user);   // pide x en cada paso del camino
         String nombre = getPathResolver().getLastName(ruta);
+
+        requireCreateIn(user, inodeTable.readInode(padreInode));
 
         if (directoryManager.find(padreInode, nombre) != null) {
             throw new FsException("El archivo ya existe");
         }
 
-       
         Inode inode = new Inode(Inode.FILE, (byte) 0x64, user.getUid(), user.getGid());
         int inodeId = inodeTable.allocate(inode);
 
@@ -91,13 +118,14 @@ public class FileSystem {
         return inodeId;
     }
 
-    // Lee el contenido completo del archivo cuyo inodo es "numero".
+    // Lee el contenido completo del archivo cuyo inodo es "numero" (r en el archivo).
     public byte[] readFile(User user, int numero) throws Exception {
         Inode inode = inodeTable.readInode(numero);
 
         if (inode.isDir()) {
             throw new FsException("Es un directorio, no se puede leer");
         }
+        require(Permissions.canRead(user, inode));
 
         byte[] data = allocation.readData(inode);
 
@@ -108,12 +136,14 @@ public class FileSystem {
         return data;
     }
 
+    // Guarda el contenido del archivo (w en el archivo).
     public void writeFile(User user, int numero, byte[] data) throws Exception {
         Inode inode = inodeTable.readInode(numero);
 
         if (inode.isDir()) {
             throw new FsException("Es un directorio, no se puede escribir");
         }
+        require(Permissions.canWrite(user, inode));
 
         allocation.writeData(inode, data);
 

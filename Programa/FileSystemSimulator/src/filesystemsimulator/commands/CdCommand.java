@@ -31,7 +31,7 @@ public class CdCommand implements Command {
         String ruta = args[0];
         try {
             // resolver la ruta a un inodo
-            int inodeId = session.fs.getPathResolver().resolve(ruta, session.getCurrentDirectoryInode());
+            int inodeId = session.fs.getPathResolver().resolve(ruta, session.getCurrentDirectoryInode(), session.user);
 
             // el último pedazo de la ruta tiene que ser un directorio
             Inode inode = session.fs.getInodeTable().readInode(inodeId);

@@ -28,7 +28,7 @@ public class LessCommand implements Command {
 
         try {
             PathResolver resolver = session.fs.getPathResolver();
-            int inodeId = resolver.resolve(ruta, session.getCurrentDirectoryInode());
+            int inodeId = resolver.resolve(ruta, session.getCurrentDirectoryInode(), session.user);
 
             if (session.fs.getInodeTable().readInode(inodeId).isDir()) {
                 session.console.printError("less: '" + ruta + "' es un directorio");
