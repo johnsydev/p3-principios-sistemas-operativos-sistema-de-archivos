@@ -35,6 +35,8 @@ public class Shell {
         commands.put("viewFilesOpen", new ViewFilesOpenCommand());
         commands.put("viewFcb", new ViewFcbCommand());
         commands.put("viewInode", new ViewInodeCommand());
+        commands.put("useradd", new UserAddCommand());
+        commands.put("groupadd", new GroupAddCommand());
     }
 
     private String getPrompt() {

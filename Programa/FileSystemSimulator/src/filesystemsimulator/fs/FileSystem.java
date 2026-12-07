@@ -162,6 +162,24 @@ public class FileSystem {
         return inode;
     }
 
+    // Crea /user/<username> como root 
+    public int  createHome(User nuevo) throws Exception {
+        // root lo crea
+        int userDir = pathResolver.resolveAsRoot("/user", Superblock.getRootInode());
+
+        int homeInode = directoryManager.createDir(userDir, nuevo.getUsername().trim(),
+                (short) 0, (short) 0, (byte) 0x75);
+
+        // cambiar dueño, grupo y permisos
+        Inode inode = inodeTable.readInode(homeInode);
+        inode.setUid(nuevo.getUid());
+        inode.setGid(nuevo.getGid());
+        inode.setPermissions((byte) 0x70);
+        inodeTable.writeInode(homeInode, inode);
+
+        return homeInode;
+    }
+
     public AllocationStrategy getAllocationStrategy() {
         return allocation;
     }
