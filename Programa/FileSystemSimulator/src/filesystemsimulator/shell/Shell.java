@@ -37,6 +37,11 @@ public class Shell {
         commands.put("viewInode", new ViewInodeCommand());
         commands.put("useradd", new UserAddCommand());
         commands.put("groupadd", new GroupAddCommand());
+        commands.put("passwd", new PasswdCommand());
+        commands.put("su", new SuCommand());
+        
+
+    
     }
 
     private String getPrompt() {

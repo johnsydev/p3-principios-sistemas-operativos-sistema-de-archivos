@@ -8,6 +8,9 @@ import filesystemsimulator.security.Permissions;
 import java.util.ArrayList;
 
 public class PathResolver {
+    
+    private static final int USER_DIR_INODE = 2;
+
     private DirectoryManager directoryManager;
     private InodeTable inodeTable;
     
@@ -16,17 +19,22 @@ public class PathResolver {
         this.inodeTable = inodes;
     }
 
-    // Resuelve la ruta revisando que el usuario pueda entrar a cada directorio del camino.
+    // / y /user son de paso para todos 
+    public boolean isPublicDir(int inodeId) {
+        return inodeId == Superblock.getRootInode() || inodeId == USER_DIR_INODE;
+    }
+
+    // Resuelve la ruta revisando que el usuario pueda entrar (x) a cada directorio del camino.
     public int resolve(String path, int currentInodeId, User u) throws Exception {
         return walk(path, currentInodeId, u);
     }
 
-    // para whereis, que debe encontrar archivos aunque no sean del usuario.
+    // Sin revisión de permisos: para whereis, que debe encontrar archivos aunque no sean del usuario.
     public int resolveAsRoot(String path, int currentInodeId) throws Exception {
         return walk(path, currentInodeId, null);
     }
 
-    // si usuario es null, no se revisan permisos
+    // u == null significa "sin revisión de permisos"
     private int walk(String path, int currentInodeId, User u) throws Exception {
         boolean isFromTop = path.startsWith("/");
         String[] parts = path.split("/");
@@ -50,8 +58,8 @@ public class PathResolver {
                 throw new FsException("No es un directorio: " + part);
             }
 
-            // para buscar adentro de la carpeta hace falta el permiso de ejecución (x)
-            if (u != null && !Permissions.canExec(u, inode)) {
+            // para buscar adentro hace falta x, salvo en / y /user, que son de paso
+            if (u != null && !isPublicDir(current) && !Permissions.canExec(u, inode)) {
                 throw new FsException("Permiso denegado");
             }
 

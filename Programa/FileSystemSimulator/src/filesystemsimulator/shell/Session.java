@@ -47,7 +47,7 @@ public class Session {
             homePath = "/user/" + name;
         }
 
-        this.currentDirectoryInode = fs.getPathResolver().resolve(homePath, Superblock.getRootInode(), this.user);
+        this.currentDirectoryInode = fs.getPathResolver().resolve(homePath, Superblock.getRootInode(), user);
         this.currentDirectoryPath = homePath;
     }
 
