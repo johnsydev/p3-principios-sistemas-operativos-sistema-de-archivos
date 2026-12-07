@@ -1,12 +1,11 @@
 package filesystemsimulator.fs.allocation;
 
-import java.nio.ByteBuffer;
-import java.util.List;
-
 import filesystemsimulator.disk.Disk;
 import filesystemsimulator.fs.Bitmap;
 import filesystemsimulator.fs.FsException;
 import filesystemsimulator.fs.structs.Inode;
+import java.nio.ByteBuffer;
+import java.util.List;
 
 public class IndexedAllocation implements AllocationStrategy {
     private Disk disk;
@@ -51,9 +50,16 @@ public class IndexedAllocation implements AllocationStrategy {
         List<Integer> blocks = getListBlocks(inode);
 
         // por si faltan más bloques
+        int oldSize = blocks.size(); // cuantos tenia antes de pedir mas
         while (blocks.size() < neededBlocks) {
             int free = bitmap.findFree();
-            if (free == -1) throw new FsException("No hay espacio en el disco");
+            if (free == -1) {
+                // liberar los que se tomaron en esta escritura
+                for (int k = oldSize; k < blocks.size(); k++) {
+                    bitmap.clear(blocks.get(k));
+                }
+                throw new FsException("No hay espacio en el disco");
+            }
             bitmap.set(free);
             blocks.add(free);
         }
@@ -67,7 +73,13 @@ public class IndexedAllocation implements AllocationStrategy {
         // si no hay bloque índice, hay que crear uno
         if (neededBlocks > 0 && !validateStartBlock(inode)) {
             int index = bitmap.findFree();
-            if (index == -1) throw new FsException("No hay espacio en el disco");
+            if (index == -1) {
+                // liberar los bloques de datos que se tomaron arriba en esta escritura, pues no se podrán guardar
+                for (int k = oldSize; k < blocks.size(); k++) {
+                    bitmap.clear(blocks.get(k));
+                }
+                throw new FsException("No hay espacio en el disco");
+            }
             bitmap.set(index);
             inode.setStartBlock(index);
         } else if (neededBlocks == 0 && validateStartBlock(inode)) { // liberarlo si quedó vacío

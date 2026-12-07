@@ -3,10 +3,14 @@ package filesystemsimulator.fs;
 import filesystemsimulator.fs.structs.DirEntry;
 import filesystemsimulator.fs.structs.Inode;
 import filesystemsimulator.fs.structs.Superblock;
-
+import filesystemsimulator.fs.structs.User;
+import filesystemsimulator.security.Permissions;
 import java.util.ArrayList;
 
 public class PathResolver {
+    
+    private static final int USER_DIR_INODE = 2;
+
     private DirectoryManager directoryManager;
     private InodeTable inodeTable;
     
@@ -15,7 +19,23 @@ public class PathResolver {
         this.inodeTable = inodes;
     }
 
-    public int resolve(String path, int currentInodeId) throws Exception {
+    // / y /user son de paso para todos 
+    public boolean isPublicDir(int inodeId) {
+        return inodeId == Superblock.getRootInode() || inodeId == USER_DIR_INODE;
+    }
+
+    // Resuelve la ruta revisando que el usuario pueda entrar (x) a cada directorio del camino.
+    public int resolve(String path, int currentInodeId, User u) throws Exception {
+        return walk(path, currentInodeId, u);
+    }
+
+    // Sin revisión de permisos: para whereis, que debe encontrar archivos aunque no sean del usuario.
+    public int resolveAsRoot(String path, int currentInodeId) throws Exception {
+        return walk(path, currentInodeId, null);
+    }
+
+    // u == null significa "sin revisión de permisos"
+    private int walk(String path, int currentInodeId, User u) throws Exception {
         boolean isFromTop = path.startsWith("/");
         String[] parts = path.split("/");
 
@@ -29,13 +49,18 @@ public class PathResolver {
         // recorrer la ruta pedazo por pedazo
         for (String part : parts) {
             if (part.isEmpty() || part.equals(".")) {
-                continue; // "/user//ccampos" o "./docs"
+                continue; 
             }
 
             // solo se puede buscar adentro de una carpeta
             Inode inode = inodeTable.readInode(current);
             if (!inode.isDir()) {
                 throw new FsException("No es un directorio: " + part);
+            }
+
+            // para buscar adentro hace falta x, salvo en / y /user, que son de paso
+            if (u != null && !isPublicDir(current) && !Permissions.canExec(u, inode)) {
+                throw new FsException("Permiso denegado");
             }
 
             // buscar el nombre en la lista de esa carpeta
@@ -50,7 +75,16 @@ public class PathResolver {
         return current;
     }
 
-    public int resolveParent(String path, int currentInodeId) throws Exception {
+    public int resolveParent(String path, int currentInodeId, User u) throws Exception {
+        return walk(parentPathOf(path), currentInodeId, u);
+    }
+
+    public int resolveParentAsRoot(String path, int currentInodeId) throws Exception {
+        return walk(parentPathOf(path), currentInodeId, null);
+    }
+
+    // ruta de la carpeta que contiene el último pedazo
+    private String parentPathOf(String path) {
         // quita / del final
         while (path.endsWith("/") && path.length() > 1) {
             path = path.substring(0, path.length() - 1);
@@ -58,16 +92,13 @@ public class PathResolver {
 
         int lastSlash = path.lastIndexOf("/");
 
-        String parentPath;
         if (lastSlash == -1) {
-            parentPath = ""; // padre es carpeta actual
+            return "";                           // padre es carpeta actual
         } else if (lastSlash == 0) {
-            parentPath = "/"; // padre es la raiz
+            return "/";                          // padre es la raiz
         } else {
-            parentPath = path.substring(0, lastSlash); // sube un nivel
+            return path.substring(0, lastSlash); // sube un nivel
         }
-
-        return resolve(parentPath, currentInodeId);
     }
 
     // obtiene el ultimo nombre de la carpeta

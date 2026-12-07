@@ -7,6 +7,7 @@ import filesystemsimulator.security.Authenticator;
 import filesystemsimulator.ui.Console.TextColor;
 import java.util.Arrays;
 import java.util.HashMap;
+import filesystemsimulator.fs.structs.Inode;
 
 public class Shell {
     private Session session;
@@ -33,8 +34,20 @@ public class Shell {
         commands.put("cat", new CatCommand());
         commands.put("less", new LessCommand());
         commands.put("viewFilesOpen", new ViewFilesOpenCommand());
-        commands.put("viewFcb", new ViewFcbCommand());
+        commands.put("viewFCB", new ViewFcbCommand());
         commands.put("viewInode", new ViewInodeCommand());
+        commands.put("useradd", new UserAddCommand());
+        commands.put("groupadd", new GroupAddCommand());
+        commands.put("passwd", new PasswdCommand());
+        commands.put("su", new SuCommand());
+        commands.put("whereis", new WhereisCommand());
+        commands.put("rm", new RmCommand());
+        commands.put("chown", new ChownCommand());
+        commands.put("chgrp", new ChgrpCommand());
+        commands.put("chmod", new ChmodCommand());
+        commands.put("ln", new LnCommand());
+        commands.put("mv", new MvCommand());
+        commands.put("infoFS", new InfoFsCommand());
     }
 
     private String getPrompt() {
@@ -136,7 +149,7 @@ public class Shell {
             String name = parts[0];
             String[] args = getArgs(parts);
 
-            Command command = commands.get(name);
+            Command command = commands.get(name);   // distingue mayúsculas de minúsculas
             if (command == null) {
                 session.console.printError("Comando no reconocido: " + input);
             } else {

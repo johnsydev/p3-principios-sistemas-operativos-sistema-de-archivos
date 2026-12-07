@@ -38,7 +38,9 @@ public class FileSystemSimulator {
                 return;
             }
 
+            fs.getDisk().lock();   // limpiar la tabla de abiertos con el candado
             fs.getOpenFileTable().cleanDead();
+            fs.getDisk().unlock();
             
         }
         

@@ -24,7 +24,7 @@ public class CatCommand implements Command {
         int slot = -1;
     
         try {
-            int inodeId = session.fs.getPathResolver().resolve(ruta, session.getCurrentDirectoryInode());
+            int inodeId = session.fs.getPathResolver().resolve(ruta, session.getCurrentDirectoryInode(), session.user);
             Inode inode = session.fs.stat(inodeId);
             if (inode.isDir()) {
                 session.console.printError("cat: " + ruta + ": Es un directorio");
@@ -37,7 +37,10 @@ public class CatCommand implements Command {
             slot = oft.open(inodeId, uid, pid, OpenFileEntry.MODE_READ); // abrir el archivo en modo lectura
 
             byte[] data = session.fs.readFile(session.user, inodeId);
-            session.console.print(new String(data, "UTF-8"));
+            String content = new String(data, "UTF-8");
+            if (!content.isEmpty()) {
+                session.console.println(content);
+            }
                 
         } catch (Exception ex) {
             session.console.printError("cat: " + ex.getMessage());

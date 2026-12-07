@@ -22,8 +22,8 @@ public interface AllocationStrategy {
     // Crear una estrategia de asignación según el tipo
     static AllocationStrategy create(byte strategy, Disk disk, Bitmap bitmap) throws FsException {
         switch (strategy) {
-            //case 0: return new ContiguousAllocation(disk, bitmap);
-            //case 1: return new LinkedAllocation(disk, bitmap);
+            case 0: return new ContiguousAllocation(disk, bitmap);
+            case 1: return new LinkedAllocation(disk, bitmap);
             case 2: return new IndexedAllocation(disk, bitmap);
             default: throw new FsException("Estrategia desconocida: " + strategy);
         }

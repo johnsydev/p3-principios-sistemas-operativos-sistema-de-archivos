@@ -33,7 +33,7 @@ public class NoteCommand implements Command {
             int cwd = session.getCurrentDirectoryInode();
 
             // lo buscamos con carpeta donde va + nombre
-            int parent = resolver.resolveParent(ruta, cwd);
+            int parent = resolver.resolveParent(ruta, cwd, session.user);
             String name = resolver.getLastName(ruta);
             DirEntry entry = session.fs.getDirectoryManager().find(parent, name);
 

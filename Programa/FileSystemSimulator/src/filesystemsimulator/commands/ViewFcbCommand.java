@@ -17,7 +17,7 @@ public class ViewFcbCommand implements Command {
             return;
         }
         try {
-            int inodeNumber = session.fs.getPathResolver().resolve(args[0], session.getCurrentDirectoryInode());
+            int inodeNumber = session.fs.getPathResolver().resolve(args[0], session.getCurrentDirectoryInode(), session.user);
             Inode inode = session.fs.stat(inodeNumber);
             String name = args[0].equals("/") ? "/" : session.fs.getPathResolver().getLastName(args[0]);
             session.console.println(StructPrinter.printFcb(
